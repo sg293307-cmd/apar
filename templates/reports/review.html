@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Review Part B · {{ apar.staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Reports / {{ apar.staff.user.full_name }} / Review{% endblock %}
+
+{% block content %}
+<div class="workspace-header">
+  <a class="crumb-back" href="{% url 'reports_list' %}" aria-label="Back to reports">{% include "partials/icon.html" with name="arrow-left" size=15 %}</a>
+  <span class="avatar">{{ apar.staff.user.initials }}</span>
+  <div class="flex-grow-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1 class="workspace-title">Part B · {{ apar.staff.user.full_name }}</h1>
+      <span class="chip {{ apar.status_tone }}"><span class="dot"></span>{{ apar.get_status_display }}</span>
+      {% if apar.is_locked %}<span class="chip status-green">{% include "partials/icon.html" with name="lock" size=11 %} Locked</span>{% endif %}
+    </div>
+    <div class="workspace-sub">{{ apar.staff.designation }} · {{ apar.staff.lab_name }} · APAR {{ apar.academic_year.name }} · Reviewing Officer assessment</div>
+  </div>
+  <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="eye" size=14 %} Preview</a>
+</div>
+
+{% if not can_edit %}
+<div class="callout {% if apar.is_locked %}callout-lime{% else %}callout-blue{% endif %} mb-3">
+  {% include "partials/icon.html" with name="lock" size=17 %}
+  <span>{% if apar.is_locked %}Part B is finalised and locked. The report is read-only.{% else %}Part B can only be edited by the assigned Reviewing Officer while the APAR is with them.{% endif %}</span>
+</div>
+{% endif %}
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface tight">
+      <div class="p-4 pb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div><h2 class="section-title mb-0" style="font-size:17px;">Part A summary</h2><p class="tiny muted mb-0">Ratings recorded in words by the Reporting Officer</p></div>
+        <span class="chip status-green">{{ apar.overall_score|default:"—" }}/100</span>
+      </div>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Parameter</th><th>Suggested</th><th>Final word</th><th>Weight</th></tr></thead>
+          <tbody>
+            {% for rating in ratings %}
+            <tr>
+              <td class="mono tiny">{{ rating.parameter.order }}</td>
+              <td><span class="fw-semibold">{{ rating.parameter.name }}</span>{% if rating.is_overridden %}<span class="chip status-purple ms-2">Override</span>{% endif %}</td>
+              <td class="tiny muted">{{ rating.suggested_display }}</td>
+              <td><span class="chip band-{{ rating.final_band|lower }}">{{ rating.final_display }}</span></td>
+              <td class="mono tiny">{{ rating.parameter.weight }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><p>Part A has not been completed.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <form method="post" class="card-surface">
+      {% csrf_token %}
+      <h2 class="section-title" style="font-size:17px;">Reviewing Officer's assessment</h2>
+      <p class="tiny muted mb-4">Part B uses a different scale from Part A: Outstanding, Very Good, Good, Satisfactory or Unsatisfactory.</p>
+
+      <div class="form-grid">
+        <div>
+          <label class="form-label" for="length_of_service">Length of service</label>
+          <input class="form-control" id="length_of_service" name="length_of_service" value="{{ apar.length_of_service|default:apar.staff.service_years }}" {% if not can_edit %}readonly{% endif %}>
+        </div>
+        <div>
+          <label class="form-label">Overall assessment <span style="color:#b91c1c;">*</span></label>
+          <div class="rating-options" style="grid-template-columns: repeat(5, 1fr);">
+            {% for value, label in assessments %}
+            <div class="rating-option">
+              <input type="radio" name="part_b_assessment" id="pb_{{ value }}" value="{{ value }}" {% if apar.part_b_assessment == value %}checked{% endif %} {% if not can_edit %}disabled{% endif %} required>
+              <label for="pb_{{ value }}">{{ label }}</label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="full">
+          <label class="form-label" for="communicable_remarks">Communicable remarks <span style="color:#b91c1c;">*</span></label>
+          <textarea class="form-control" id="communicable_remarks" name="communicable_remarks" rows="4" maxlength="4000" {% if not can_edit %}readonly{% endif %} placeholder="Remarks that will be communicated to the staff member. Be specific, fair and free of personal remarks.">{{ apar.communicable_remarks }}</textarea>
+          <div class="form-text">Visible to the staff member and retained on the official APAR.</div>
+        </div>
+        <div class="full">
+          <label class="form-label" for="development_suggestions">Development suggestions</label>
+          <textarea class="form-control" id="development_suggestions" name="development_suggestions" rows="3" maxlength="4000" {% if not can_edit %}readonly{% endif %} placeholder="Training, certification, mentoring or responsibility for the coming year.">{{ apar.development_suggestions }}</textarea>
+        </div>
+        <div class="full">
+          <label class="form-label" for="other_comments">Other comments</label>
+          <textarea class="form-control" id="other_comments" name="other_comments" rows="3" maxlength="4000" {% if not can_edit %}readonly{% endif %}>{{ apar.other_comments }}</textarea>
+        </div>
+      </div>
+
+      {% if can_edit %}
+      <hr class="divider">
+      <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span class="tiny muted">Saving a draft does not communicate anything. Finalising locks the report permanently.</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline" type="submit" name="action" value="save">{% include "partials/icon.html" with name="save" size=14 %} Save draft</button>
+          <button class="btn btn-primary" type="submit" name="action" value="finalize" data-confirm="Finalise and lock this APAR? The staff member will see the communicated remarks. This cannot be undone.">{% include "partials/icon.html" with name="lock" size=14 %} Finalise &amp; lock</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="callout callout-lime mt-4">
+        {% include "partials/icon.html" with name="check-circle" size=16 %}
+        <span>Finalised{% if apar.finalized_at %} on {{ apar.finalized_at|date:"j F Y, H:i" }}{% endif %}. <a href="{% url 'report_preview' apar.pk %}">Open the official report</a>.</span>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Review context</h2><p class="tiny muted mb-0">Before you finalise</p></div></div>
+      <dl class="definition-grid" style="grid-template-columns: 1fr auto;">
+        <dt>Reporting Officer</dt><dd>{{ apar.reporting_officer.full_name|default:"—" }}</dd>
+        <dt>Part A complete</dt><dd>{{ apar.rated_count }}/12</dd>
+        <dt>Evidence score</dt><dd>{{ apar.overall_score|default:"—" }}/100</dd>
+        <dt>Overrides</dt><dd>{{ apar.override_logs.count }}</dd>
+        <dt>Review deadline</dt><dd>{{ apar.academic_year.review_deadline|date:"j M Y" }}</dd>
+        <dt>Submitted</dt><dd>{{ apar.submitted_at|date:"j M Y"|default:"—" }}</dd>
+      </dl>
+      {% if apar.override_logs.exists %}
+      <a class="btn btn-outline w-100 mt-3" href="{% url 'report_history' apar.pk %}">Review override audit</a>
+      {% endif %}
+    </section>
+    <div class="callout callout-purple">
+      {% include "partials/icon.html" with name="shield" size=16 %}
+      <span>Communicable remarks are visible to the staff member. Keep internal working notes out of this field. Part A comments remain officer-only.</span>
+    </div>
+    <div class="card-surface" style="background:#f8fafc;">
+      <div class="fw-semibold mb-1" style="font-size:13px;">Part B vocabulary</div>
+      <p class="tiny muted mb-0">The Reviewing Officer's overall assessment intentionally uses <strong>Satisfactory</strong> and <strong>Unsatisfactory</strong> rather than Part A's Average/Poor, matching the NIT Patna form.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

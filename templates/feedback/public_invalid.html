@@ -1,0 +1,12 @@
+{% extends "public_base.html" %}
+{% block title %}Invalid link{% endblock %}
+{% block content %}
+<main class="public-card text-center">
+  <div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:#fee2e2;display:grid;place-items:center;margin:8px auto 16px;color:#b91c1c;">
+    {% include "partials/icon.html" with name="alert" size=28 %}
+  </div>
+  <h1>This feedback link is not valid</h1>
+  <p class="lede">The link may have been copied incorrectly or the campaign may have ended. Please contact the lab office for a fresh link.</p>
+  <a class="btn btn-outline" href="https://www.nitp.ac.in" rel="noopener">Go to NIT Patna</a>
+</main>
+{% endblock %}

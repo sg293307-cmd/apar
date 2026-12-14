@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Anonymous feedback{% endblock %} · APAR Portal</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+<div class="public-shell">
+  <div class="public-top">
+    <div class="d-flex align-items-center gap-2">
+      <span class="brand-mark" style="background:var(--navy); color:#fff;">AP</span>
+      <div>
+        <div class="fw-bold" style="letter-spacing:-.02em;">APAR Portal</div>
+        <div class="tiny muted">NIT Patna · Anonymous feedback</div>
+      </div>
+    </div>
+    <span class="chip status-purple">{% include "partials/icon.html" with name="shield" size=11 %} One-time link</span>
+  </div>
+  {% block content %}{% endblock %}
+  <p class="public-footer-note">Responses are stored separately from your identity and are never linked to this link after submission. Processed under India's DPDP Act, 2023 for the purpose of staff performance assessment.</p>
+</div>
+</body>
+</html>

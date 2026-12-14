@@ -1,0 +1,16 @@
+{% extends "public_base.html" %}
+{% block title %}Thank you{% endblock %}
+{% block content %}
+<main class="public-card text-center">
+  <div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:#e8f8d4;display:grid;place-items:center;margin:8px auto 16px;color:#3f6212;">
+    {% include "partials/icon.html" with name="check-circle" size=28 %}
+  </div>
+  <h1>Thank you — feedback submitted</h1>
+  <p class="lede">Your response has been recorded anonymously. It will be used only to support the staff member's annual performance assessment.</p>
+  <div class="d-flex justify-content-center gap-2 flex-wrap mt-3">
+    <span class="chip status-green">Anonymous</span>
+    <span class="chip status-blue">One-time link used</span>
+    <span class="chip status-purple">DPDP compliant</span>
+  </div>
+</main>
+{% endblock %}

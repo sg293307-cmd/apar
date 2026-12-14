@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block crumb_label %}Evidence / Attendance{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Attendance register</h1>
+    <p class="lede">Import the biometric register as CSV. Punctuality and reliability suggestions use the recorded days, late marks and absences.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'attendance_sample' %}">{% include "partials/icon.html" with name="download" size=14 %} Sample CSV</a>
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Evidence hub</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-4">
+  <div class="card-surface pad-sm">
+    <div class="small-label">Attendance rate</div>
+    <div class="d-flex align-items-center gap-3 mt-1"><div class="ring ring--green" style="--value: {{ attendance_rate }}" role="img" aria-label="{{ attendance_rate }} percent"><span>{{ attendance_rate }}%</span></div><span class="tiny muted">{{ summary.total }} recorded days</span></div>
+  </div>
+  <div class="card-surface pad-sm"><div class="small-label">Present</div><div class="stat-value" style="font-size:30px;">{{ summary.present }}</div><div class="tiny muted">Full working days</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Late marks</div><div class="stat-value" style="font-size:30px; color:#b45309;">{{ summary.late }}</div><div class="tiny muted">Penalty applied in scoring</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Leave / absent</div><div class="stat-value" style="font-size:30px;">{{ summary.leave }}<span class="denom">/{{ summary.absent }}</span></div><div class="tiny muted">Leave / absent</div></div>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card-surface tight">
+    <div class="p-4 pb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+      <div><h2 class="section-title mb-0" style="font-size:17px;">Recent records</h2><p class="tiny muted mb-0">{{ staff.user.full_name|default:"All staff in view" }} · {{ year.name }}</p></div>
+      <form method="get" class="d-flex gap-2 align-items-center">
+        {% if staff_options|length > 1 %}
+        <select class="form-select form-select-sm" name="staff" onchange="this.form.submit()" aria-label="Staff member">
+          <option value="">All staff</option>
+          {% for option in staff_options %}<option value="{{ option.pk }}" {% if staff and option.pk == staff.pk %}selected{% endif %}>{{ option.user.full_name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <span class="chip status-grey">{{ summary.total }} rows</span>
+      </form>
+    </div>
+    <div class="table-shell">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Staff</th><th>Status</th><th>Minutes late</th><th>Remarks</th></tr></thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <td class="mono">{{ record.date|date:"j M Y" }}</td>
+            <td>{{ record.staff.user.full_name }}</td>
+            <td><span class="chip {% if record.status == 'PRESENT' %}status-green{% elif record.status == 'LATE' %}status-amber{% elif record.status == 'ABSENT' %}status-red{% else %}status-blue{% endif %}">{{ record.get_status_display }}</span></td>
+            <td class="mono">{% if record.minutes_late %}{{ record.minutes_late }} min{% else %}—{% endif %}</td>
+            <td class="tiny muted">{{ record.remarks|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">{% include "partials/icon.html" with name="calendar" size=20 %}</div><h3>No attendance imported</h3><p>Import the CSV on the right to unlock punctuality suggestions.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Import CSV</h2><p class="tiny muted mb-0">UTF-8, one row per day</p></div></div>
+      <form method="post" action="{% url 'attendance_import' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if not staff %}
+        <div class="mb-3">
+          <label class="form-label" for="import_staff">Staff member</label>
+          <select class="form-select" id="import_staff" name="staff" required>
+            <option value="">Choose staff</option>
+            {% for option in staff_options %}<option value="{{ option.pk }}">{{ option.user.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+        {% else %}
+        <input type="hidden" name="staff" value="{{ staff.pk }}">
+        <div class="callout callout-blue mb-3">Importing for <strong>{{ staff.user.full_name }}</strong>.</div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="csv_file">CSV file</label>
+          <input class="form-control" type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">{% include "partials/icon.html" with name="download" size=14 %} Import attendance</button>
+      </form>
+      <div class="mt-3">
+        <div class="small-label mb-1">Expected columns</div>
+        <code class="tiny">date,status,minutes_late,remarks</code>
+        <p class="tiny muted mt-2 mb-0">Accepted statuses: PRESENT, LATE, ABSENT, LEAVE, HALF_DAY. Dates are <code>YYYY-MM-DD</code>; existing rows are updated.</p>
+      </div>
+    </section>
+    <div class="callout callout-lime">
+      {% include "partials/icon.html" with name="sparkles" size=16 %}
+      <span>Attendance is converted to a score with a late-arrival penalty. Officers can still override the resulting word with a written reason.</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}

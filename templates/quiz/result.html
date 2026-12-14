@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Quiz result{% endblock %}
+{% block crumb_label %}Evidence / Quizzes / Result{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 mb-1">
+      <span class="chip {% if attempt.passed %}status-green{% else %}status-red{% endif %}">{% if attempt.passed %}Passed{% else %}Not passed{% endif %}</span>
+      <span class="chip status-grey">{{ attempt.quiz.get_category_display }}</span>
+    </div>
+    <h1>{{ attempt.quiz.title }}</h1>
+    <p class="lede">{{ attempt.staff.user.full_name }} · submitted {{ attempt.submitted_at|date:"j F Y, H:i" }}</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'quiz_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} All quizzes</a>
+    {% if attempt.staff.user_id == request.user.id %}<a class="btn btn-primary" href="{% url 'quiz_take' attempt.quiz.pk %}">Retake quiz</a>{% endif %}
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface">
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <div class="ring ring--lg {% if attempt.passed %}ring--green{% else %}ring--amber{% endif %}" style="--value: {{ attempt.percentage|floatformat:0 }}" role="img" aria-label="{{ attempt.percentage }} percent"><span>{{ attempt.percentage }}%</span></div>
+        <div>
+          <div class="stat-value" style="font-size:34px;">{{ attempt.score }}<span class="denom">/{{ attempt.max_score }}</span></div>
+          <div class="tiny muted">marks · pass mark {{ attempt.quiz.pass_percentage }}%</div>
+        </div>
+        <div class="ms-auto">
+          <a class="btn btn-outline" href="{% url 'staff_detail' attempt.staff.pk %}">View staff profile</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2>Answer review</h2><p class="sub">Correct answers and explanations are shown after submission</p></div></div>
+      <div class="d-flex flex-column gap-3">
+        {% for item in review %}
+        <div class="evidence-msg" style="border-color: {% if item.is_correct %}#bbf7d0{% else %}#fecaca{% endif %};">
+          <span class="evidence-icon" style="color:{% if item.is_correct %}#166534{% else %}#b91c1c{% endif %};">
+            {% if item.is_correct %}{% include "partials/icon.html" with name="check-circle" size=17 %}{% else %}{% include "partials/icon.html" with name="x" size=17 %}{% endif %}
+          </span>
+          <div class="evidence-body">
+            <div class="evidence-label">{{ item.question.text }}</div>
+            <div class="evidence-copy">Your answer: <strong>{{ item.selected_text }}</strong><br>Correct answer: <strong>{{ item.correct_text }}</strong></div>
+            {% if item.question.explanation %}<div class="tiny muted mt-1">{{ item.question.explanation }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <div class="callout callout-lime">{% include "partials/icon.html" with name="sparkles" size=16 %}<span>Best score: {{ attempt.percentage }}%. This feeds the corresponding knowledge parameter suggestion.</span></div>
+    <div class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Result integrity</h2></div></div>
+      <p class="tiny muted mb-0">The attempt, answers and score are stored with an audit history. Scores cannot be edited by staff; a reattempt creates a new record.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

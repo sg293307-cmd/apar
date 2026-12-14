@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block crumb_label %}Evidence / Tasks{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Tasks &amp; output</h1>
+    <p class="lede">Assign lab work and record completion. Completion and on-time rates feed Output of Work, Initiative and Quality.</p>
+  </div>
+  <div class="page-head-actions">
+    <div class="seg">
+      <a class="{% if not status %}active{% endif %}" href="?{% if staff %}staff={{ staff.pk }}{% endif %}">All</a>
+      {% for value, label in statuses %}
+      <a class="{% if status == value %}active{% endif %}" href="?status={{ value }}{% if staff %}&staff={{ staff.pk }}{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Evidence hub</a>
+  </div>
+</div>
+
+<div class="grid-3 mb-4">
+  <div class="card-surface pad-sm"><div class="small-label">Tasks in view</div><div class="stat-value" style="font-size:30px;">{{ counts.all }}</div><div class="tiny muted">{{ counts.done }} completed</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Overdue</div><div class="stat-value" style="font-size:30px; color:#b91c1c;">{{ counts.overdue }}</div><div class="tiny muted">Past due, not complete</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Completion rate</div><div class="stat-value" style="font-size:30px;">{% if counts.all %}{% widthratio counts.done counts.all 100 %}{% else %}0{% endif %}<span class="denom">%</span></div><div class="tiny muted">Feeds output evidence</div></div>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card-surface tight">
+    <div class="p-4 pb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+      <div><h2 class="section-title mb-0" style="font-size:17px;">Task log</h2><p class="tiny muted mb-0">{{ staff.user.full_name|default:"All staff in view" }}</p></div>
+      <form method="get" class="d-flex gap-2 align-items-center">
+        {% if staff_options|length > 1 %}
+        <select class="form-select form-select-sm" name="staff" onchange="this.form.submit()" aria-label="Staff member">
+          <option value="">All staff</option>
+          {% for option in staff_options %}<option value="{{ option.pk }}" {% if staff and option.pk == staff.pk %}selected{% endif %}>{{ option.user.full_name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+      </form>
+    </div>
+    <div class="table-shell">
+      <table class="data-table">
+        <thead><tr><th>Task</th><th>Staff</th><th>Due</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+          {% for task in tasks %}
+          <tr>
+            <td><span class="fw-semibold d-block">{{ task.title }}</span><span class="tiny muted">{{ task.category|default:"Lab work" }} · {{ task.get_priority_display }} priority</span></td>
+            <td>{{ task.staff.user.full_name }}</td>
+            <td class="mono {% if task.is_overdue %}text-danger{% endif %}">{{ task.due_on|date:"j M Y"|default:"—" }}{% if task.completed_on %}<span class="tiny muted d-block">done {{ task.completed_on|date:"j M" }}</span>{% endif %}</td>
+            <td>{% if task.status == "COMPLETED" %}<span class="chip status-green">Completed{% if task.on_time %} · on time{% endif %}</span>{% elif task.is_overdue %}<span class="chip status-red">Overdue</span>{% else %}<span class="chip status-amber">{{ task.get_status_display }}</span>{% endif %}</td>
+            <td class="text-end">
+              {% if task.status != "COMPLETED" %}
+              <form method="post" action="{% url 'task_complete' task.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Mark complete</button></form>
+              {% else %}<span class="tiny muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">{% include "partials/icon.html" with name="clipboard" size=20 %}</div><h3>No tasks yet</h3><p>Assign the first task to start collecting output evidence.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="stack">
+    {% if can_manage and form %}
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Assign a task</h2><p class="tiny muted mb-0">Visible to the staff member</p></div></div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-flex flex-column gap-3">
+          {% include "partials/field.html" with field=form.staff %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.description %}
+          <div class="form-grid">
+            {% include "partials/field.html" with field=form.category %}
+            {% include "partials/field.html" with field=form.priority %}
+            {% include "partials/field.html" with field=form.due_on %}
+          </div>
+        </div>
+        <button class="btn btn-primary w-100 mt-3" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Assign task</button>
+      </form>
+    </section>
+    {% else %}
+    <div class="callout callout-blue">{% include "partials/icon.html" with name="eye" size=16 %}<span>You can view tasks here. Only Reporting Officers and Admin can assign new work.</span></div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

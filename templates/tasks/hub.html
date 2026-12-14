@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Evidence{% endblock %}
+{% block crumb_label %}Evidence{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="chip status-purple">{{ year.name|default:"Academic year" }}</span>
+      {% if staff %}<span class="chip status-blue">{{ staff.user.full_name }}</span>{% endif %}
+    </div>
+    <h1>Evidence collected</h1>
+    <p class="lede">Attendance, work output, fault resolution, quizzes and anonymous feedback. Every module feeds the 0–100 evidence score behind a suggestion.</p>
+  </div>
+  <div class="page-head-actions">
+    <form method="get" class="d-flex gap-2 align-items-center">
+      {% if staff_options|length > 1 %}
+      <select class="form-select form-select-sm" name="staff" onchange="this.form.submit()" aria-label="Filter evidence by staff member">
+        <option value="">All staff in view</option>
+        {% for option in staff_options %}
+        <option value="{{ option.pk }}" {% if staff and option.pk == staff.pk %}selected{% endif %}>{{ option.user.full_name }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+    </form>
+    <a class="btn btn-primary" href="{% url 'attendance' %}{% if staff %}?staff={{ staff.pk }}{% endif %}">{% include "partials/icon.html" with name="calendar" size=15 %} Import attendance</a>
+  </div>
+</div>
+
+<div class="evidence-grid mb-4">
+  {% for module in modules %}
+  <article class="card-surface evidence-module">
+    <span class="module-accent {{ module.accent }}"></span>
+    <div class="d-flex align-items-start justify-content-between gap-2">
+      <span class="module-icon">
+        {% if module.icon == "calendar" %}{% include "partials/icon.html" with name="calendar" size=19 %}
+        {% elif module.icon == "check" %}{% include "partials/icon.html" with name="clipboard" size=19 %}
+        {% elif module.icon == "wrench" %}{% include "partials/icon.html" with name="wrench" size=19 %}
+        {% elif module.icon == "book" %}{% include "partials/icon.html" with name="book" size=19 %}
+        {% else %}{% include "partials/icon.html" with name="message" size=19 %}{% endif %}
+      </span>
+      <span class="chip {% if module.percent >= 70 %}status-green{% elif module.percent >= 35 %}status-amber{% else %}status-grey{% endif %}">{{ module.percent }}%</span>
+    </div>
+    <div>
+      <h2 class="module-title">{{ module.title }}</h2>
+      <p class="module-desc">{{ module.description }}</p>
+    </div>
+    <div class="d-flex align-items-end justify-content-between gap-2 mt-auto">
+      <div><div class="module-value">{{ module.value }}</div><div class="module-detail">{{ module.detail }}</div></div>
+      <a class="btn btn-outline btn-sm" href="{% url module.url %}{% if staff %}?staff={{ staff.pk }}{% endif %}">Open {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface">
+      <div class="card-head">
+        <div><h2>Evidence activity</h2><p class="sub">Monthly attendance presence and completed tasks</p></div>
+        <span class="chip status-purple">{% include "partials/icon.html" with name="sparkles" size=11 %} Feeds suggestions</span>
+      </div>
+      <div class="chart-wrap"><canvas id="evidenceChart" role="img" aria-label="Bar chart of monthly presence, late arrivals and completed tasks"></canvas></div>
+      {{ chart_data|json_script:"evidence-chart-data" }}
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2>Recent evidence</h2><p class="sub">Latest task and fault-ticket activity</p></div></div>
+      <div class="grid-2">
+        <div>
+          <div class="small-label mb-2">Tasks</div>
+          <ul class="list-clean">
+            {% for task in recent_tasks %}
+            <li><span><span class="fw-semibold d-block">{{ task.title|truncatechars:42 }}</span><span class="tiny muted">{{ task.staff.user.full_name }} · {{ task.assigned_on|date:"j M" }}</span></span><span class="chip {% if task.status == 'COMPLETED' %}status-green{% elif task.is_overdue %}status-red{% else %}status-amber{% endif %}">{{ task.get_status_display }}</span></li>
+            {% empty %}<li><span class="tiny muted">No tasks recorded.</span></li>{% endfor %}
+          </ul>
+        </div>
+        <div>
+          <div class="small-label mb-2">Fault tickets</div>
+          <ul class="list-clean">
+            {% for ticket in recent_tickets %}
+            <li><span><span class="fw-semibold d-block">{{ ticket.title|truncatechars:42 }}</span><span class="tiny muted mono">{{ ticket.ticket_no }} · {{ ticket.staff.user.full_name|default:"Unassigned" }}</span></span><span class="chip {% if ticket.is_open %}status-amber{% else %}status-green{% endif %}">{{ ticket.get_status_display }}</span></li>
+            {% empty %}<li><span class="tiny muted">No tickets recorded.</span></li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+      <div class="d-flex gap-2 align-items-start">
+        <span style="color:#6d28d9;" class="mt-1">{% include "partials/icon.html" with name="sparkles" size=19 %}</span>
+        <div>
+          <h2 class="section-title mb-1" style="font-size:15px;">How evidence becomes a suggestion</h2>
+          <p class="tiny muted mb-2">Each module is normalised to 0–100, then blended using the weights configured in Settings. Attendance → Punctuality. Tickets → Reliability and Remedy of Defects. Feedback → Receptivity and Relationships.</p>
+          <span class="chip status-purple">Officer can always override</span>
+        </div>
+      </div>
+    </section>
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Module health</h2><p class="tiny muted mb-0">What to collect next</p></div></div>
+      <ul class="list-clean">
+        {% for module in modules %}
+        <li><span>{{ module.title }}</span><span class="chip {% if module.percent >= 70 %}status-green{% elif module.percent >= 35 %}status-amber{% else %}status-red{% endif %}">{{ module.percent }}%</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card-surface" style="background:#f8fafc;">
+      <div class="fw-semibold mb-1" style="font-size:13px;">Anonymous by design</div>
+      <p class="tiny muted mb-0">Feedback tokens are single-use. A response is stored without a token reference, so no officer can link a comment to a student or colleague. Tokens only prove eligibility.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

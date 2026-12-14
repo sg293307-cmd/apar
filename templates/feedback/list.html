@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block crumb_label %}Evidence / Feedback{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Anonymous feedback</h1>
+    <p class="lede">Collect 360° input from students and colleagues using one-time links. Responses are anonymous and one token equals one submission.</p>
+  </div>
+  <div class="page-head-actions">
+    <span class="chip status-purple">{{ total_responses }} responses</span>
+    <span class="chip status-grey">{{ active_tokens }} unused links</span>
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Evidence hub</a>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <div class="grid-2">
+      {% for campaign in campaigns %}
+      <article class="card-surface campaign-card">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <div>
+            <span class="chip status-blue">{{ campaign.get_audience_display }}</span>
+            <h2 class="campaign-title mt-2">{{ campaign.title }}</h2>
+            <div class="tiny muted">{{ campaign.staff.user.full_name }} · {{ campaign.staff.lab_name }}</div>
+          </div>
+          {% if campaign.is_open %}<span class="chip status-green"><span class="dot"></span>Open</span>{% else %}<span class="chip status-grey">Closed</span>{% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="ring" style="--value: {% if campaign.tokens.count %}{% widthratio campaign.response_total campaign.tokens.count 100 %}{% else %}0{% endif %}" role="img" aria-label="response rate"><span>{% if campaign.tokens.count %}{% widthratio campaign.response_total campaign.tokens.count 100 %}{% else %}0{% endif %}%</span></div>
+          <div class="tiny muted"><span class="fw-semibold text-navy" style="font-size:18px;">{{ campaign.response_total }}</span> responses<br>of {{ campaign.tokens.count }} links · closes {{ campaign.closes_at|date:"j M Y" }}</div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mt-auto">
+          <span class="tiny muted">{% if campaign.average %}Avg {{ campaign.average }}/100{% else %}Awaiting responses{% endif %}</span>
+          <a class="btn btn-outline btn-sm" href="{% url 'feedback_detail' campaign.pk %}">Open campaign {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+        </div>
+      </article>
+      {% empty %}
+      <div class="card-surface empty-state" style="grid-column:1/-1;">
+        <div class="empty-icon">{% include "partials/icon.html" with name="message" size=22 %}</div>
+        <h3>No feedback campaigns</h3>
+        <p>Create a campaign, generate one-time links, and share the QR code with students or colleagues.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="stack">
+    {% if can_manage and form %}
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">New campaign</h2><p class="tiny muted mb-0">Links are generated after creation</p></div></div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-flex flex-column gap-3">
+          {% include "partials/field.html" with field=form.staff %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.audience %}
+          <div class="form-grid">
+            {% include "partials/field.html" with field=form.opens_at %}
+            {% include "partials/field.html" with field=form.closes_at %}
+          </div>
+        </div>
+        <button class="btn btn-primary w-100 mt-3" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Create campaign</button>
+      </form>
+    </section>
+    {% endif %}
+    <div class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+      <div class="fw-semibold mb-1" style="font-size:13px; color:#5b21b6;">How anonymity works</div>
+      <p class="tiny mb-2" style="color:#6b5a92;">Each link contains a random, single-use token. When a response is submitted, the token is marked used and the response is stored in a separate table with no token or respondent reference.</p>
+      <ul class="tiny mb-0" style="color:#6b5a92; padding-left:16px;">
+        <li>No login required for students</li>
+        <li>One submission per token</li>
+        <li>Aggregates only — never individual identities</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block crumb_label %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 mb-1"><span class="chip status-purple">{{ year.name|default:"All years" }}</span><span class="chip status-green">{{ finalized_count }} finalised</span></div>
+    <h1>APAR reports</h1>
+    <p class="lede">
+      {% if is_staff_only %}Your APAR journey and the remarks communicated to you. Full working notes remain confidential to officers.
+      {% else %}Part A and Part B assessments, official PDF previews and the audit trail for every APAR you can access.{% endif %}
+    </p>
+  </div>
+  <div class="page-head-actions">
+    {% if not is_staff_only %}
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <select class="form-select form-select-sm" name="status" onchange="this.form.submit()" aria-label="Filter by status">
+        <option value="">Any status</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+    <a class="btn btn-outline" href="{% url 'staff_list' %}">{% include "partials/icon.html" with name="users" size=14 %} Staff</a>
+  </div>
+</div>
+
+{% if is_staff_only %}
+  <div class="dashboard-grid">
+    <div class="stack">
+      {% for own in own_apars %}
+      <section class="card-surface">
+        <div class="card-head">
+          <div><h2 class="section-title mb-0">APAR {{ own.academic_year.name }}</h2><p class="tiny muted mb-0">{{ own.staff.designation }} · {{ own.staff.lab_name }}</p></div>
+          <span class="chip {{ own.status_tone }}"><span class="dot"></span>{{ own.get_status_display }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+          <div class="ring {% if own.status == 'FINALIZED' %}ring--green{% endif %}" style="--value: {{ own.progress_percent }}" role="img" aria-label="{{ own.progress_percent }} percent"><span>{{ own.progress_percent }}%</span></div>
+          <div>
+            <div class="fw-semibold">{{ own.rated_count }} of 12 parameters assessed</div>
+            <div class="tiny muted">Reporting Officer: {{ own.reporting_officer.full_name|default:"—" }} · Reviewing Officer: {{ own.reviewing_officer.full_name|default:"—" }}</div>
+          </div>
+        </div>
+        {% if own.status == "FINALIZED" %}
+        <div class="callout callout-lime mt-3">
+          {% include "partials/icon.html" with name="check-circle" size=16 %}
+          <span>This APAR is finalised. Your communicated remarks and overall assessment are available.</span>
+        </div>
+        <a class="btn btn-primary mt-3" href="{% url 'staff_remarks' own.pk %}">{% include "partials/icon.html" with name="file" size=14 %} Read my remarks</a>
+        {% else %}
+        <div class="callout callout-blue mt-3">
+          {% include "partials/icon.html" with name="clock" size=16 %}
+          <span>Your assessment is {{ own.get_status_display|lower }}. You will see the communicated remarks only after finalisation.</span>
+        </div>
+        {% endif %}
+      </section>
+      {% empty %}
+      <div class="card-surface empty-state"><div class="empty-icon">{% include "partials/icon.html" with name="file" size=22 %}</div><h3>No APAR yet</h3><p>Your Reporting Officer will start the assessment for this cycle.</p></div>
+      {% endfor %}
+      <div class="callout callout-purple">
+        {% include "partials/icon.html" with name="shield" size=16 %}
+        <span>Part A working notes and evidence suggestions are visible only to your Reporting Officer, Reviewing Officer and Admin.</span>
+      </div>
+    </div>
+    <aside class="stack">
+      <div class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+        <h2 class="section-title mb-1" style="font-size:15px;">What is an APAR?</h2>
+        <p class="tiny muted mb-0">The Annual Performance Assessment Report records your work, conduct and development for the year. Evidence is collected throughout the year so the assessment reflects the full record, not one meeting.</p>
+      </div>
+      <div class="card-surface">
+        <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Your evidence</h2></div></div>
+        <ul class="list-clean">
+          <li><a href="{% url 'attendance' %}">Attendance register</a><span>{% include "partials/icon.html" with name="arrow-right" size=13 %}</span></li>
+          <li><a href="{% url 'task_list' %}">Tasks assigned</a><span>{% include "partials/icon.html" with name="arrow-right" size=13 %}</span></li>
+          <li><a href="{% url 'ticket_list' %}">Fault tickets</a><span>{% include "partials/icon.html" with name="arrow-right" size=13 %}</span></li>
+          <li><a href="{% url 'quiz_list' %}">Knowledge quizzes</a><span>{% include "partials/icon.html" with name="arrow-right" size=13 %}</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+{% else %}
+  <div class="report-cards">
+    {% for apar in apars %}
+    <article class="card-surface report-card">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div class="staff-cell">
+          <span class="avatar">{{ apar.staff.user.initials }}</span>
+          <span><span class="fw-semibold d-block">{{ apar.staff.user.full_name }}</span><span class="tiny muted">{{ apar.staff.designation }}</span></span>
+        </div>
+        <span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 tiny muted flex-wrap">
+        <span class="chip status-blue">{{ apar.staff.department.code }}</span>
+        <span>APAR {{ apar.academic_year.name }}</span>
+        <span>·</span>
+        <span>{{ apar.rated_count }}/12 rated</span>
+      </div>
+      <div class="d-flex align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="ring ring--sm {% if apar.status == 'FINALIZED' %}ring--green{% else %}ring--purple{% endif %}" style="--value: {{ apar.progress_percent }}" role="img" aria-label="{{ apar.progress_percent }} percent"><span>{{ apar.progress_percent }}%</span></div>
+          <div><div class="tiny muted">Overall</div><div class="fw-semibold">{% if apar.overall_score %}{{ apar.overall_score }}/100{% else %}Pending{% endif %}</div></div>
+        </div>
+        <div class="text-end"><div class="tiny muted">Review deadline</div><div class="fw-semibold tiny">{{ apar.academic_year.review_deadline|date:"j M Y" }}</div></div>
+      </div>
+      <div class="report-actions">
+        <div class="d-flex gap-2">
+          {% if apar.status == "FINALIZED" %}
+          <a class="btn btn-primary btn-sm" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="eye" size=13 %} Preview</a>
+          <a class="btn btn-outline btn-sm" href="{% url 'report_pdf' apar.pk %}">{% include "partials/icon.html" with name="download" size=13 %} PDF</a>
+          {% elif apar.status == "REVIEWING" %}
+            {% if request.user == apar.reviewing_officer or is_admin_user %}
+            <a class="btn btn-primary btn-sm" href="{% url 'review_apar' apar.pk %}">Review Part B</a>
+            {% else %}
+            <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">View</a>
+            {% endif %}
+          {% elif is_admin_user or request.user == apar.reporting_officer %}
+          <a class="btn btn-primary btn-sm" href="{% url 'rating_workspace' apar.pk %}">Continue Part A</a>
+          {% else %}
+          <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">View progress</a>
+          {% endif %}
+        </div>
+        <a class="link-arrow" href="{% url 'report_history' apar.pk %}" title="Audit history">{% include "partials/icon.html" with name="clipboard" size=14 %}</a>
+      </div>
+    </article>
+    {% empty %}
+    <div class="card-surface empty-state" style="grid-column:1/-1;">
+      <div class="empty-icon">{% include "partials/icon.html" with name="file" size=22 %}</div>
+      <h3>No APAR reports</h3>
+      <p>{% if status %}No APARs match this status.{% else %}Start an APAR from a staff profile to generate a report.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'staff_list' %}">Browse staff</a>
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

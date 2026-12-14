@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Fault tickets{% endblock %}
+{% block crumb_label %}Evidence / Fault tickets{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Fault tickets</h1>
+    <p class="lede">Equipment and facility faults, resolution times and closure notes. Response speed feeds Reliability and Steps Taken to Remedy Defects.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Evidence hub</a>
+  </div>
+</div>
+
+<div class="grid-3 mb-4">
+  <div class="card-surface pad-sm"><div class="small-label">Open</div><div class="stat-value" style="font-size:30px; color:#b45309;">{{ counts.open }}</div><div class="tiny muted">Awaiting resolution</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Resolved</div><div class="stat-value" style="font-size:30px; color:#166534;">{{ counts.resolved }}</div><div class="tiny muted">Target: 48 hours</div></div>
+  <div class="card-surface pad-sm"><div class="small-label">Ticket policy</div><div class="fw-semibold mt-2" style="font-size:14px;">Resolution hours are measured automatically</div><div class="tiny muted">from opened_at to resolved_at.</div></div>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card-surface tight">
+    <div class="p-4 pb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+      <div><h2 class="section-title mb-0" style="font-size:17px;">Ticket register</h2><p class="tiny muted mb-0">{{ staff.user.full_name|default:"All staff in view" }}</p></div>
+      <form method="get" class="d-flex gap-2 align-items-center">
+        {% if staff_options|length > 1 %}
+        <select class="form-select form-select-sm" name="staff" onchange="this.form.submit()" aria-label="Staff member">
+          <option value="">All staff</option>
+          {% for option in staff_options %}<option value="{{ option.pk }}" {% if staff and option.pk == staff.pk %}selected{% endif %}>{{ option.user.full_name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+      </form>
+    </div>
+    <div class="table-shell">
+      <table class="data-table">
+        <thead><tr><th>Ticket</th><th>Staff</th><th>Priority</th><th>Opened</th><th>Resolution</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+          {% for ticket in tickets %}
+          <tr>
+            <td><span class="fw-semibold d-block">{{ ticket.title }}</span><span class="tiny muted mono">{{ ticket.ticket_no }} · {{ ticket.category }}</span></td>
+            <td>{{ ticket.staff.user.full_name|default:"Unassigned" }}</td>
+            <td><span class="chip {% if ticket.priority == 'URGENT' or ticket.priority == 'HIGH' %}status-red{% else %}status-grey{% endif %}">{{ ticket.get_priority_display }}</span></td>
+            <td class="mono tiny">{{ ticket.opened_at|date:"j M Y" }}</td>
+            <td class="tiny">{% if ticket.resolution_hours != None %}<span class="mono">{{ ticket.resolution_hours }} h</span>{% else %}<span class="muted">Open</span>{% endif %}</td>
+            <td><span class="chip {% if ticket.is_open %}status-amber{% else %}status-green{% endif %}">{{ ticket.get_status_display }}</span></td>
+            <td class="text-end">
+              {% if ticket.is_open %}
+              <form method="post" action="{% url 'ticket_resolve' ticket.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Resolve</button></form>
+              {% else %}<span class="tiny muted">Closed</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">{% include "partials/icon.html" with name="wrench" size=20 %}</div><h3>No fault tickets</h3><p>Log a fault to start measuring resolution performance.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="stack">
+    {% if form %}
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Log a fault</h2><p class="tiny muted mb-0">Ticket number is generated automatically</p></div></div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-flex flex-column gap-3">
+          {% include "partials/field.html" with field=form.staff %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.description %}
+          <div class="form-grid">
+            {% include "partials/field.html" with field=form.category %}
+            {% include "partials/field.html" with field=form.priority %}
+          </div>
+          {% include "partials/field.html" with field=form.reported_by %}
+        </div>
+        <button class="btn btn-primary w-100 mt-3" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Log ticket</button>
+      </form>
+    </section>
+    {% endif %}
+    <div class="callout callout-purple">{% include "partials/icon.html" with name="clock" size=16 %}<span>Tickets closed within the 48-hour target improve the reliability suggestion. Long closures lower it — but the officer can always override with context.</span></div>
+  </aside>
+</div>
+{% endblock %}

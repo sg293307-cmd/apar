@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign.title }}{% endblock %}
+{% block crumb_label %}Evidence / Feedback / Campaign{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 align-items-center mb-1">
+      <span class="chip status-blue">{{ campaign.get_audience_display }}</span>
+      {% if campaign.is_open %}<span class="chip status-green">Open</span>{% else %}<span class="chip status-grey">Closed</span>{% endif %}
+      <span class="tiny muted">{{ campaign.academic_year.name }}</span>
+    </div>
+    <h1>{{ campaign.title }}</h1>
+    <p class="lede">{{ campaign.staff.user.full_name }} · {{ campaign.staff.designation }} · {{ campaign.staff.lab_name }}. Closes {{ campaign.closes_at|date:"j F Y" }}.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'feedback_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} All campaigns</a>
+    <a class="btn btn-primary" href="{% url 'staff_detail' campaign.staff.pk %}">{% include "partials/icon.html" with name="user" size=14 %} Staff profile</a>
+  </div>
+</div>
+
+<div class="grid-3 mb-4">
+  <div class="card-surface pad-sm">
+    <div class="small-label">Responses</div>
+    <div class="stat-value" style="font-size:30px;">{{ campaign.response_count }}</div>
+    <div class="tiny muted">Anonymous submissions</div>
+  </div>
+  <div class="card-surface pad-sm">
+    <div class="small-label">Average score</div>
+    <div class="stat-value" style="font-size:30px;">{{ campaign.average|default:"—" }}<span class="denom">/100</span></div>
+    <div class="tiny muted">Feeds Receptivity &amp; Relationships</div>
+  </div>
+  <div class="card-surface pad-sm">
+    <div class="small-label">Links</div>
+    <div class="stat-value" style="font-size:30px;">{{ unused_tokens }}<span class="denom">/{{ tokens.count }}</span></div>
+    <div class="tiny muted">Unused / total one-time links</div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2>Question averages</h2><p class="sub">Rated 1–5 and normalised to 0–100 for scoring</p></div></div>
+      <div class="d-flex flex-column gap-3">
+        {% for stat in question_stats %}
+        <div>
+          <div class="d-flex justify-content-between tiny mb-1"><span>{{ stat.text }}</span><span class="mono fw-semibold">{{ stat.average }}/5</span></div>
+          <div class="bar-line"><span style="width: {{ stat.percent }}%"></span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2>Anonymous comments</h2><p class="sub">Shown without identity, in submission order</p></div><span class="chip status-purple">{% include "partials/icon.html" with name="shield" size=11 %} Anonymous</span></div>
+      <div class="d-flex flex-column gap-2">
+        {% for response in responses %}
+        <div class="evidence-msg">
+          <span class="evidence-icon">{% include "partials/icon.html" with name="message" size=16 %}</span>
+          <div class="evidence-body">
+            <div class="evidence-label">Response <span class="tiny muted fw-normal">· {{ response.submitted_at|date:"j M Y" }}</span></div>
+            <div class="evidence-copy">{{ response.comment|default:"No written comment." }}</div>
+          </div>
+          <span class="evidence-score">{{ response.overall_score }}</span>
+        </div>
+        {% empty %}
+        <div class="empty-state"><p>No responses yet. Share the first link below.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Share feedback links</h2><p class="tiny muted mb-0">Each link works once</p></div></div>
+      {% if can_manage %}
+      <form method="post" action="{% url 'feedback_generate_tokens' campaign.pk %}" class="d-flex gap-2 align-items-center mb-3">
+        {% csrf_token %}
+        <input class="form-control" type="number" name="count" value="10" min="1" max="200" style="width:88px;" aria-label="Number of links">
+        <button class="btn btn-primary flex-grow-1" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Generate links</button>
+      </form>
+      {% endif %}
+      {% if public_links %}
+      <div class="text-center mb-3">
+        <div class="qr-box"><img src="{% url 'feedback_qr' public_links.0.token.token %}" alt="QR code for the first unused feedback link"></div>
+        <div class="tiny muted mt-2">Scan or share. The QR points to a one-time form.</div>
+      </div>
+      <div class="d-flex flex-column gap-2" style="max-height:260px; overflow-y:auto;">
+        {% for link in public_links %}
+        <div class="link-row">
+          <code>{{ link.url }}</code>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ link.url }}">Copy</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="callout callout-blue">No unused links remain. Generate a new batch to keep collecting responses.</div>
+      {% endif %}
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Token ledger</h2><p class="tiny muted mb-0">Tokens prove eligibility, not identity</p></div></div>
+      <ul class="list-clean">
+        {% for token in tokens|slice:":10" %}
+        <li><span class="mono tiny">{{ token.token|slice:":8" }}…</span><span class="chip {% if token.used_at %}status-grey{% else %}status-green{% endif %}">{% if token.used_at %}Used{% else %}Unused{% endif %}</span></li>
+        {% empty %}<li><span class="tiny muted">No tokens generated.</span></li>{% endfor %}
+      </ul>
+    </section>
+
+    <div class="callout callout-purple">{% include "partials/icon.html" with name="shield" size=16 %}<span>Do not ask respondents to identify themselves. Comments are shown verbatim and may be visible to the staff member after finalisation.</span></div>
+  </aside>
+</div>
+{% endblock %}

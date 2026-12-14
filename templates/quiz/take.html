@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block crumb_label %}Evidence / Quizzes / {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 mb-1">
+      <span class="chip {% if quiz.category == 'TECHNICAL' %}status-blue{% else %}status-purple{% endif %}">{{ quiz.get_category_display }}</span>
+      <span class="chip status-grey">{{ quiz.question_count }} questions · pass {{ quiz.pass_percentage }}%</span>
+    </div>
+    <h1>{{ quiz.title }}</h1>
+    <p class="lede">{{ quiz.description }}</p>
+  </div>
+  <div class="page-head-actions"><a class="btn btn-outline" href="{% url 'quiz_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Quizzes</a></div>
+</div>
+
+<div class="dashboard-grid">
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% for question in questions %}
+    <section class="card-surface">
+      <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+        <h2 style="font-size:15px; margin:0; max-width:640px;"><span class="muted mono me-1">{{ forloop.counter }}.</span> {{ question.text }}</h2>
+        <span class="chip status-grey">{{ question.marks }} mark{{ question.marks|pluralize }}</span>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        {% for option in question.options %}
+        <label class="d-flex align-items-center gap-2 p-2" style="border:1px solid var(--border); border-radius:10px; cursor:pointer;">
+          <input class="form-check-input mt-0" type="radio" name="q_{{ question.pk }}" value="{{ forloop.counter0 }}" required>
+          <span>{{ option }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <div class="workspace-footer" style="position:sticky; bottom:14px;">
+      <span class="save-state">Auto-graded on submit · best attempt is used as evidence</span>
+      <button class="btn btn-primary" type="submit" data-confirm="Submit this quiz? Answers cannot be changed afterwards.">Submit quiz {% include "partials/icon.html" with name="send" size=14 %}</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Assessment rules</h2></div></div>
+      <ul class="tiny muted mb-0" style="padding-left:16px; display:flex; flex-direction:column; gap:8px;">
+        <li>Every question needs one answer.</li>
+        <li>Correct answers are shown after submission.</li>
+        <li>Best percentage across attempts feeds the suggestion.</li>
+        <li>Scores are advisory; the officer decides the final word.</li>
+      </ul>
+    </section>
+    <div class="callout callout-lime">{% include "partials/icon.html" with name="sparkles" size=16 %}<span>Technical quiz → Technical Knowledge. Administrative quiz → Knowledge of Administrative Procedure.</span></div>
+  </aside>
+</div>
+{% endblock %}

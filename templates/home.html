@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb_label %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="chip status-purple">{{ year.name|default:"Academic year" }}</span>
+      <span class="tiny muted">{{ today|date:"l, j F Y" }}</span>
+    </div>
+    <h1>
+      {% if dashboard_mode == "staff" %}Hello, {{ request.user.first_name }}!{% elif is_admin_user %}Hello, {{ request.user.first_name }}!{% else %}Hello, Prof. {{ request.user.first_name }}!{% endif %}
+    </h1>
+    <p class="lede">
+      {% if dashboard_mode == "staff" %}
+        Your APAR is prepared by your Reporting Officer. Track progress, evidence and communicated remarks here.
+      {% else %}
+        Your annual assessment workspace for the {{ year.name }} cycle. Suggestions are ready where evidence has been collected.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="database" size=15 %} Evidence</a>
+    {% if dashboard_mode == "staff" %}
+      {% if featured_apar and featured_apar.status == "FINALIZED" %}
+      <a class="btn btn-primary" href="{% url 'staff_remarks' featured_apar.pk %}">{% include "partials/icon.html" with name="file" size=15 %} View my remarks</a>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'staff_list' %}">{% include "partials/icon.html" with name="users" size=15 %} Open APAR queue</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stat-grid">
+  {% for card in stat_cards %}
+  <div class="card-surface stat-card">
+    <div>
+      <div class="stat-label">{{ card.label }}</div>
+      <div class="stat-value">{{ card.value }}<span class="denom">{{ card.denominator }}</span></div>
+      <div class="stat-hint">{% include "partials/icon.html" with name="trending" size=13 %} {{ card.hint }}</div>
+    </div>
+    <div class="ring ring--{{ card.tone }}" style="--value: {{ card.percent }}" role="img" aria-label="{{ card.percent }} percent">
+      <span>{{ card.percent }}%</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    {% if review_only %}
+    <section class="smart-panel" aria-labelledby="review-title">
+      <div class="smart-head">
+        <span class="sparkle">{% include "partials/icon.html" with name="sparkles" size=20 %}</span>
+        <h2 id="review-title">Ready for your review</h2>
+        <span class="chip" style="background: rgba(255,255,255,.75); color:#3f6212;">Part B</span>
+      </div>
+      <p class="smart-sub">Part A assessments submitted to you. Review the evidence, record communicable remarks and finalise the APAR.</p>
+      {% for item in review_queue %}
+      <div class="suggest-item">
+        <span class="suggest-initial">{{ item.staff.department.initials }}</span>
+        <div class="suggest-main">
+          <div class="suggest-title">Review Part B — {{ item.staff.user.full_name }}</div>
+          <div class="suggest-meta">
+            <span>Part A complete · {{ item.rated_count }}/12 rated</span>
+            <span>·</span>
+            <span>{{ item.staff.designation }}</span>
+          </div>
+        </div>
+        <a class="btn-lime" href="{% url 'review_apar' item.pk %}" aria-label="Review Part B — {{ item.staff.user.full_name }}">Review</a>
+      </div>
+      {% empty %}
+      <div class="suggest-item">
+        <span class="suggest-initial">✓</span>
+        <div class="suggest-main">
+          <div class="suggest-title">No Part B assessments waiting</div>
+          <div class="suggest-meta">Reviews appear here after the Reporting Officer submits Part A.</div>
+        </div>
+        <a class="btn-lime" href="{% url 'reports_list' %}">Open reports</a>
+      </div>
+      {% endfor %}
+      <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="tiny" style="color:#4d6321;">{{ review_queue|length }} awaiting your review</span>
+        <a class="link-arrow" style="color:#34510d;" href="{% url 'reports_list' %}">All reports {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+      </div>
+    </section>
+    {% elif dashboard_mode != "staff" %}
+    <section class="smart-panel" aria-labelledby="suggestions-title">
+      <div class="smart-head">
+        <span class="sparkle">{% include "partials/icon.html" with name="sparkles" size=20 %}</span>
+        <h2 id="suggestions-title">Smart Suggestions</h2>
+        <span class="chip" style="background: rgba(255,255,255,.75); color:#3f6212;">Auto-generated</span>
+      </div>
+      <p class="smart-sub">
+        {% if featured_apar %}
+          Evidence is ready for {{ featured_apar.staff.user.full_name }}. Review the data and confirm or override each suggestion.
+        {% else %}
+          Start an APAR to see evidence-backed suggestions here.
+        {% endif %}
+      </p>
+      {% for suggestion in suggestions %}
+      <div class="suggest-item">
+        <span class="suggest-initial">{{ suggestion.initial }}</span>
+        <div class="suggest-main">
+          <div class="suggest-title">{{ suggestion.title }}</div>
+          <div class="suggest-meta">
+            <span>{{ suggestion.subtitle }}</span>
+            <span>·</span>
+            <span class="d-inline-flex align-items-center gap-1">{% include "partials/icon.html" with name="clock" size=12 %} {{ suggestion.minutes }} min</span>
+          </div>
+        </div>
+        <a class="btn-lime" href="{{ suggestion.url }}" aria-label="Start rating — {{ suggestion.title }}">Start rating</a>
+      </div>
+      {% empty %}
+      <div class="suggest-item">
+        <span class="suggest-initial">✓</span>
+        <div class="suggest-main">
+          <div class="suggest-title">No evidence-backed suggestions waiting</div>
+          <div class="suggest-meta">Import attendance or assign tasks to unlock suggestions.</div>
+        </div>
+        <a class="btn-lime" href="{% url 'evidence_hub' %}">Add evidence</a>
+      </div>
+      {% endfor %}
+      {% if featured_apar %}
+      <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="tiny" style="color:#4d6321;">{{ featured_apar.rated_count }}/12 parameters rated · {{ featured_apar.progress_percent }}% complete</span>
+        <a class="link-arrow" style="color:#34510d;" href="{% url 'rating_workspace' featured_apar.pk %}">Open rating workspace {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+      </div>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="smart-panel" aria-labelledby="journey-title">
+      <div class="smart-head">
+        <span class="sparkle">{% include "partials/icon.html" with name="sparkles" size=20 %}</span>
+        <h2 id="journey-title">Your APAR journey</h2>
+      </div>
+      {% if featured_apar %}
+      <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <span class="fw-semibold">{{ featured_apar.staff.designation }} · {{ featured_apar.staff.lab_name }}</span>
+        <span class="chip {{ featured_apar.status_tone }}">{{ featured_apar.get_status_display }}</span>
+      </div>
+      <div class="progress-line mb-3" style="height:8px;"><span style="width: {{ featured_apar.progress_percent }}%"></span></div>
+      <div class="d-flex flex-wrap gap-3 tiny" style="color:#4d6321;">
+        <span>{% if featured_apar.rated_count %}✓{% else %}○{% endif %} Evidence collected</span>
+        <span>{% if featured_apar.rated_count %}✓{% else %}○{% endif %} Reporting Officer review</span>
+        <span>{% if featured_apar.status == "FINALIZED" %}✓{% else %}○{% endif %} Finalised &amp; communicated</span>
+      </div>
+      {% if featured_apar.status == "FINALIZED" %}
+      <a class="btn btn-navy mt-3" href="{% url 'staff_remarks' featured_apar.pk %}">Read communicated remarks</a>
+      {% else %}
+      <p class="tiny mt-3 mb-0" style="color:#4d6321;">You will be notified when the Reviewing Officer finalises your report. Feedback you give remains anonymous.</p>
+      {% endif %}
+      {% else %}
+      <p class="tiny mb-0" style="color:#4d6321;">No APAR has been started for {{ year.name }} yet. Your Reporting Officer will initiate it.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if dashboard_mode != "staff" %}
+    <section class="card-surface tight">
+      <div class="p-4 pb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div>
+          <h2 class="section-title mb-0">APAR queue</h2>
+          <p class="tiny muted mb-0">Assessment progress across your assigned staff.</p>
+        </div>
+        <a class="link-arrow" href="{% url 'reports_list' %}">All reports {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+      </div>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead>
+            <tr><th>Staff member</th><th>Progress</th><th>Status</th><th class="text-end">Action</th></tr>
+          </thead>
+          <tbody>
+            {% for apar in recent_reports %}
+            <tr>
+              <td>
+                <div class="staff-cell">
+                  <span class="avatar">{{ apar.staff.user.initials }}</span>
+                  <span><span class="fw-semibold d-block">{{ apar.staff.user.full_name }}</span><span class="tiny muted">{{ apar.staff.designation }} · {{ apar.staff.department.code }}</span></span>
+                </div>
+              </td>
+              <td style="min-width:140px;">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress-line flex-grow-1"><span style="width: {{ apar.progress_percent }}%"></span></div>
+                  <span class="tiny mono">{{ apar.rated_count }}/12</span>
+                </div>
+              </td>
+              <td><span class="chip {{ apar.status_tone }}"><span class="dot"></span>{{ apar.get_status_display }}</span></td>
+              <td class="text-end">
+                {% if apar.status == "FINALIZED" %}
+                <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">View</a>
+                {% elif apar.status == "REVIEWING" %}
+                  {% if is_admin_user or request.user == apar.reviewing_officer %}
+                  <a class="btn btn-primary btn-sm" href="{% url 'review_apar' apar.pk %}">Review</a>
+                  {% else %}
+                  <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">View</a>
+                  {% endif %}
+                {% elif is_admin_user or request.user == apar.reporting_officer %}
+                <a class="btn btn-outline btn-sm" href="{% url 'rating_workspace' apar.pk %}">Open</a>
+                {% else %}
+                <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">View</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><p>No APARs assigned yet.</p><a class="btn btn-outline btn-sm" href="{% url 'staff_list' %}">Browse staff</a></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% else %}
+      {% if pending_tasks %}
+      <section class="card-surface">
+        <div class="card-head"><div><h2 class="section-title mb-0">Tasks assigned to you</h2><p class="tiny muted mb-0">Completed tasks become output evidence automatically.</p></div></div>
+        <ul class="list-clean">
+          {% for task in pending_tasks %}
+          <li>
+            <span><span class="fw-semibold d-block">{{ task.title }}</span><span class="tiny muted">Due {{ task.due_on|date:"j M Y"|default:"—" }} · {{ task.get_status_display }}</span></span>
+            {% if task.is_overdue %}<span class="chip status-red">Overdue</span>{% else %}<span class="chip status-amber">{{ task.get_status_display }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <aside class="stack" aria-label="Pending tasks">
+    {% if dashboard_mode != "staff" %}
+    <div class="d-flex align-items-center justify-content-between">
+      <h2 class="section-title mb-0">Pending tasks</h2>
+      <span class="chip status-grey">{{ pending_cards|length }} open</span>
+    </div>
+    {% for card in pending_cards %}
+    <article class="pending-card">
+      <div class="pending-strip {{ card.tone }}"></div>
+      <div class="pending-body">
+        <div class="pending-kicker"><span>{{ card.kicker }}</span><span class="chip {{ card.status_tone }}">{{ card.status }}</span></div>
+        <h3 class="pending-title">{{ card.title }}</h3>
+        <p class="pending-desc">{{ card.description }}</p>
+        <div class="pending-meta">
+          <span class="d-inline-flex align-items-center gap-1">{% include "partials/icon.html" with name="calendar" size=13 %} Due {{ card.due }}</span>
+          <span class="chip status-grey">{{ card.initial }}</span>
+        </div>
+        <div class="pending-foot">
+          <a class="btn btn-outline btn-sm" href="{{ card.url }}">{{ card.action }} {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+          <span class="tiny muted">{{ card.staff.department.code }}</span>
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="card-surface empty-state">
+      <div class="empty-icon">{% include "partials/icon.html" with name="check-circle" size=22 %}</div>
+      <h3>All caught up</h3>
+      <p>No pending assessment tasks for this cycle.</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'reports_list' %}">Open reports</a>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="card-surface">
+      <div class="card-head mb-2">
+        <div><h2 class="section-title mb-0" style="font-size:16px;">Evidence snapshot</h2><p class="tiny muted mb-0">{% if dashboard_mode == "staff" %}Across your evidence this year{% else %}Across your staff this year{% endif %}</p></div>
+      </div>
+      <div class="d-flex flex-column gap-3">
+        <div>
+          <div class="d-flex justify-content-between tiny mb-1"><span>Attendance presence</span><span class="mono">{{ evidence_snapshot.attendance }}%</span></div>
+          <div class="progress-line green"><span style="width: {{ evidence_snapshot.attendance }}%"></span></div>
+        </div>
+        <div>
+          <div class="d-flex justify-content-between tiny mb-1"><span>Task completion</span><span class="mono">{{ evidence_snapshot.tasks }}%</span></div>
+          <div class="progress-line"><span style="width: {{ evidence_snapshot.tasks }}%"></span></div>
+        </div>
+        <div>
+          <div class="d-flex justify-content-between tiny mb-1"><span>Feedback response rate</span><span class="mono">{{ evidence_snapshot.feedback }}%</span></div>
+          <div class="progress-line purple"><span style="width: {{ evidence_snapshot.feedback }}%"></span></div>
+        </div>
+      </div>
+      <a class="btn btn-outline btn-sm w-100 mt-3" href="{% url 'evidence_hub' %}">Manage evidence</a>
+    </div>
+
+    <div class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+      <div class="d-flex gap-2 align-items-start">
+        <span class="text-blue mt-1">{% include "partials/icon.html" with name="shield" size=18 %}</span>
+        <div>
+          <div class="fw-semibold" style="font-size:13px;">Privacy by design</div>
+          <p class="tiny muted mb-0 mt-1">Student feedback uses one-time tokens. Responses are stored separately from identity and never shown with a name.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

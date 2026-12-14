@@ -1,0 +1,13 @@
+# APAR Portal — production/runtime dependencies
+# Python 3.12+
+Django==5.2.20
+django-allauth==65.23.1
+django-simple-history==3.13.0
+psycopg[binary]==3.3.10
+gunicorn==27.0.1
+whitenoise==6.12.0
+python-dotenv==1.2.4
+WeasyPrint==70.0
+qrcode==8.2
+sentry-sdk==3.1.0
+requests==2.34.2

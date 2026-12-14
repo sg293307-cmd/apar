@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Awaiting role{% endblock %}
+{% block crumb_label %}Account / Awaiting role{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="max-width:620px; margin:48px auto; background:#fff; border:1px solid var(--border); border-radius:18px; padding:40px;">
+  <div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:#faf8ff;display:grid;place-items:center;margin:0 auto 16px;color:#6d28d9;">
+    {% include "partials/icon.html" with name="clock" size=28 %}
+  </div>
+  <h1 style="font-size:26px; letter-spacing:-.04em;">Your account is signed in</h1>
+  <p class="lede">But no role has been assigned yet. An administrator must grant you an Admin, Reporting Officer, Reviewing Officer or Staff role before you can access APAR records.</p>
+  <div class="callout callout-blue text-start">
+    {% include "partials/icon.html" with name="shield" size=16 %}
+    <span>Roles are managed in <strong>Settings → Roles</strong> and are never inferred from your email address. Signed in as <strong>{{ request.user.email }}</strong>.</span>
+  </div>
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    <a class="btn btn-outline" href="{% url 'account_logout' %}">Sign out</a>
+    <a class="btn btn-primary" href="mailto:apar-admin@nitp.ac.in?subject=APAR%20Portal%20role%20request">Request access</a>
+  </div>
+</div>
+{% endblock %}

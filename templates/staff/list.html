@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block crumb_label %}Staff{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Staff</h1>
+    <p class="lede">Technical staff across NIT Patna labs. Each card shows this year's APAR progress and where it sits in the workflow.</p>
+  </div>
+  <div class="page-head-actions">
+    <div class="seg" role="group" aria-label="View mode">
+      <a class="{% if request.GET.view != 'table' %}active{% endif %}" href="?{% if query %}q={{ query }}&{% endif %}{% if department %}dept={{ department }}&{% endif %}{% if status %}status={{ status }}{% endif %}">Cards</a>
+      <a class="{% if request.GET.view == 'table' %}active{% endif %}" href="?view=table{% if query %}&q={{ query }}{% endif %}{% if department %}&dept={{ department }}{% endif %}{% if status %}&status={{ status }}{% endif %}">Table</a>
+    </div>
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="database" size=15 %} Evidence</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-4">
+  <div class="card-surface pad-sm">
+    <div class="small-label">Staff in view</div>
+    <div class="stat-value" style="font-size:30px;">{{ total_staff }}</div>
+  </div>
+  <div class="card-surface pad-sm">
+    <div class="small-label">With you</div>
+    <div class="stat-value" style="font-size:30px;">{{ with_me }}</div>
+  </div>
+  <div class="card-surface pad-sm">
+    <div class="small-label">Finalised</div>
+    <div class="stat-value" style="font-size:30px;">{{ finalized }}</div>
+  </div>
+  <div class="card-surface pad-sm" style="background:#faf8ff; border-color:#ede9fe;">
+    <div class="small-label">Academic year</div>
+    <div class="stat-value" style="font-size:26px; color:#6d28d9;">{{ year.name|default:"—" }}</div>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{% url 'staff_list' %}">
+  {% if request.GET.view == "table" %}<input type="hidden" name="view" value="table">{% endif %}
+  <div class="search-bar">
+    {% include "partials/icon.html" with name="search" size=17 %}
+    <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search by name, employee code or designation" aria-label="Search staff">
+  </div>
+  <select class="form-select" name="dept" aria-label="Filter by department">
+    <option value="">All departments</option>
+    {% for dept in nav_departments %}
+    <option value="{{ dept.code }}" {% if dept.code == department %}selected{% endif %}>{{ dept.code }} · {{ dept.name }}</option>
+    {% endfor %}
+  </select>
+  <select class="form-select" name="status" aria-label="Filter by APAR status">
+    <option value="">Any APAR status</option>
+    {% for value, label in statuses %}
+    <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-navy" type="submit">{% include "partials/icon.html" with name="filter" size=14 %} Filter</button>
+  {% if query or department or status %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'staff_list' %}">Reset</a>
+  {% endif %}
+</form>
+
+{% if request.GET.view == "table" %}
+<div class="card-surface tight">
+  <div class="table-shell">
+    <table class="data-table">
+      <thead><tr><th>Staff member</th><th>Employee code</th><th>Designation</th><th>Department / lab</th><th>APAR status</th><th>Progress</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <div class="staff-cell">
+              <span class="avatar">{{ row.staff.user.initials }}</span>
+              <span><span class="fw-semibold d-block">{{ row.staff.user.full_name }}</span><span class="tiny muted">{{ row.staff.user.email }}</span></span>
+            </div>
+          </td>
+          <td class="mono">{{ row.staff.employee_code }}</td>
+          <td>{{ row.staff.designation }}</td>
+          <td><span class="d-block">{{ row.staff.lab_name|default:"—" }}</span><span class="tiny muted">{{ row.staff.department.name }}</span></td>
+          <td>{% if row.apar %}<span class="chip {{ row.apar.status_tone }}"><span class="dot"></span>{{ row.apar.get_status_display }}</span>{% else %}<span class="chip status-grey">Not started</span>{% endif %}</td>
+          <td style="min-width:120px;">
+            {% if row.apar %}
+            <div class="d-flex align-items-center gap-2"><div class="progress-line flex-grow-1"><span style="width: {{ row.apar.progress_percent }}%"></span></div><span class="tiny mono">{{ row.apar.rated_count }}/12</span></div>
+            {% else %}<span class="tiny muted">—</span>{% endif %}
+          </td>
+          <td class="text-end">
+            {% if row.apar %}
+              {% if row.apar.status == "FINALIZED" %}
+                {% if row.is_self and not row.can_rate and not row.can_review and not is_admin_user %}
+                <a class="btn btn-outline btn-sm" href="{% url 'staff_remarks' row.apar.pk %}">My remarks</a>
+                {% else %}
+                <a class="btn btn-outline btn-sm" href="{% url 'report_preview' row.apar.pk %}">View</a>
+                {% endif %}
+              {% elif row.apar.status == "REVIEWING" and row.can_review %}
+              <a class="btn btn-outline btn-sm" href="{% url 'review_apar' row.apar.pk %}">Review</a>
+              {% elif row.can_rate %}
+              <a class="btn btn-outline btn-sm" href="{% url 'rating_workspace' row.apar.pk %}">Open</a>
+              {% else %}
+              <a class="btn btn-outline btn-sm" href="{% url 'staff_detail' row.staff.pk %}">Profile</a>
+              {% endif %}
+            {% elif row.can_rate %}
+            <form method="post" action="{% url 'apar_start' row.staff.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Start APAR</button></form>
+            {% else %}
+            <a class="btn btn-outline btn-sm" href="{% url 'staff_detail' row.staff.pk %}">Profile</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><h3>No staff match these filters</h3><p>Try clearing the search or department filter.</p><a class="btn btn-outline btn-sm" href="{% url 'staff_list' %}">Reset filters</a></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="staff-grid">
+  {% for row in rows %}
+  <article class="card-surface staff-card">
+    <div class="staff-top">
+      <span class="avatar">{{ row.staff.user.initials }}</span>
+      <div class="flex-grow-1 min-width-0">
+        <h2 class="staff-name"><a href="{% url 'staff_detail' row.staff.pk %}" style="color:var(--text);">{{ row.staff.user.full_name }}</a></h2>
+        <div class="staff-desig">{{ row.staff.designation }}</div>
+      </div>
+      {% if row.apar %}<span class="chip {{ row.apar.status_tone }}">{{ row.apar.get_status_display }}</span>{% else %}<span class="chip status-grey">Not started</span>{% endif %}
+    </div>
+    <div class="staff-meta">
+      <span class="chip status-blue">{{ row.staff.department.code }}</span>
+      <span>{{ row.staff.lab_name|default:row.staff.department.short_name }}</span>
+      <span>·</span>
+      <span class="mono">{{ row.staff.employee_code }}</span>
+    </div>
+    {% if row.apar %}
+    <div>
+      <div class="d-flex justify-content-between tiny mb-1"><span class="muted">12-parameter review</span><span class="mono">{{ row.apar.rated_count }}/12</span></div>
+      <div class="progress-line"><span style="width: {{ row.apar.progress_percent }}%"></span></div>
+    </div>
+    <div class="d-flex align-items-center justify-content-between gap-2 mt-auto">
+      <span class="tiny muted">{% if row.apar.reporting_officer %}RO: {{ row.apar.reporting_officer.first_name }} {{ row.apar.reporting_officer.last_name|slice:":1" }}.{% else %}No Reporting Officer{% endif %}</span>
+      {% if row.apar.status == "FINALIZED" %}
+        {% if row.is_self and not row.can_rate and not row.can_review and not is_admin_user %}
+        <a class="btn btn-primary btn-sm" href="{% url 'staff_remarks' row.apar.pk %}">My remarks</a>
+        {% else %}
+        <a class="btn btn-outline btn-sm" href="{% url 'report_preview' row.apar.pk %}">View report</a>
+        {% endif %}
+      {% elif row.apar.status == "REVIEWING" and row.can_review %}
+      <a class="btn btn-primary btn-sm" href="{% url 'review_apar' row.apar.pk %}">Review</a>
+      {% elif row.can_rate %}
+      <a class="btn btn-primary btn-sm" href="{% url 'rating_workspace' row.apar.pk %}">Continue</a>
+      {% else %}
+      <a class="btn btn-outline btn-sm" href="{% url 'staff_detail' row.staff.pk %}">View profile</a>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="callout callout-blue tiny">No APAR started for {{ year.name }}.</div>
+    <div class="d-flex gap-2 mt-auto">
+      <a class="btn btn-outline btn-sm flex-grow-1" href="{% url 'staff_detail' row.staff.pk %}">Profile</a>
+      {% if row.can_rate %}
+      <form method="post" action="{% url 'apar_start' row.staff.pk %}" class="flex-grow-1">{% csrf_token %}<button class="btn btn-primary btn-sm w-100" type="submit">Start APAR</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% empty %}
+  <div class="card-surface empty-state" style="grid-column:1/-1;">
+    <div class="empty-icon">{% include "partials/icon.html" with name="users" size=22 %}</div>
+    <h3>No staff match these filters</h3>
+    <p>Try a different department, status, or search term.</p>
+    <a class="btn btn-outline btn-sm" href="{% url 'staff_list' %}">Reset filters</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

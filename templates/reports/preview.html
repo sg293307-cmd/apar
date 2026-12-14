@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}APAR preview · {{ staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Reports / {{ staff.user.full_name }} / Preview{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 align-items-center mb-1 flex-wrap">
+      <span class="chip status-blue">{{ staff.department.code }}</span>
+      <span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>
+      {% if apar.is_locked %}<span class="chip status-green">{% include "partials/icon.html" with name="lock" size=11 %} Locked</span>{% endif %}
+      <span class="tiny muted">APAR {{ year.name }}</span>
+    </div>
+    <h1>APAR preview</h1>
+    <p class="lede">{{ staff.user.full_name }} · {{ staff.designation }} · {{ staff.lab_name }}. Official layout replica of the NIT Patna APAR form.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'reports_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Reports</a>
+    {% if request.user.is_admin or request.user == apar.reporting_officer or request.user == apar.reviewing_officer %}
+    <a class="btn btn-outline" href="{% url 'report_history' apar.pk %}">{% include "partials/icon.html" with name="clipboard" size=14 %} Audit trail</a>
+    {% endif %}
+    {% if can_review %}
+    <a class="btn btn-outline" href="{% url 'review_apar' apar.pk %}">Review Part B</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'report_pdf' apar.pk %}">{% include "partials/icon.html" with name="download" size=14 %} Download PDF</a>
+  </div>
+</div>
+
+{% if is_provisional %}
+<div class="callout callout-purple mb-3">
+  {% include "partials/icon.html" with name="alert" size=16 %}
+  <span>This is a provisional preview. The PDF is watermarked <strong>PROVISIONAL</strong> until the Reviewing Officer finalises Part B. After finalisation the report locks and cannot be edited.</span>
+</div>
+{% else %}
+<div class="callout callout-lime mb-3">
+  {% include "partials/icon.html" with name="lock" size=16 %}
+  <span>Finalised and locked. This is the official record. Every rating change and override is preserved in the audit trail.</span>
+</div>
+{% endif %}
+
+<div class="doc-shell">
+  <div class="doc-paper">
+    {% include "reports/_document.html" %}
+  </div>
+</div>
+{% endblock %}

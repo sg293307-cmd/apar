@@ -1,0 +1,130 @@
+<style>
+  .apar-doc { color:#111827; font-family:"Times New Roman", Times, serif; font-size:10pt; line-height:1.3; background:#fff; }
+  .apar-doc .doc-header { display:flex; align-items:center; gap:11px; border-bottom:2px solid #111827; padding-bottom:6px; margin-bottom:7px; }
+  .apar-doc .doc-logo { width:50px; height:50px; }
+  .apar-doc .doc-institute { flex:1; text-align:center; }
+  .apar-doc .doc-institute h1 { font-size:14pt; margin:0; letter-spacing:.05em; font-family:inherit; }
+  .apar-doc .doc-institute .hindi { font-size:8.5pt; color:#4b5563; margin-top:1px; }
+  .apar-doc .doc-institute .addr { font-size:7.6pt; color:#4b5563; margin-top:1px; }
+  .apar-doc .doc-title { text-align:center; margin:6px 0 7px; }
+  .apar-doc .doc-title h2 { font-size:10.5pt; margin:0; text-transform:uppercase; letter-spacing:.08em; font-family:inherit; }
+  .apar-doc .doc-title .ay { font-size:8.5pt; color:#374151; margin-top:2px; }
+  .apar-doc .doc-section { margin-top:6px; }
+  .apar-doc .doc-section h3 { font-size:9pt; margin:0 0 3px; text-transform:uppercase; letter-spacing:.05em; font-family:inherit; background:#f1f5f9; padding:2px 5px; border-left:3px solid #111827; }
+  .apar-doc .doc-table { width:100%; border-collapse:collapse; font-size:8.2pt; }
+  .apar-doc .doc-table th, .apar-doc .doc-table td { border:1px solid #9ca3af; padding:2.5px 4px; vertical-align:top; }
+  .apar-doc .doc-table th { background:#f3f4f6; text-align:left; font-weight:700; }
+  .apar-doc .doc-table td.num { text-align:center; width:22px; }
+  .apar-doc .doc-table td.grade { text-align:center; white-space:nowrap; font-weight:700; }
+  .apar-doc .doc-table td.score { text-align:center; white-space:nowrap; }
+  .apar-doc .doc-table .label { width:120px; background:#f9fafb; font-weight:700; }
+  .apar-doc .doc-meta-row { display:flex; justify-content:space-between; font-size:8.2pt; color:#4b5563; margin-bottom:4px; }
+  .apar-doc .doc-note { font-size:7.2pt; color:#4b5563; margin:3px 0 0; }
+  .apar-doc .doc-signatures { width:100%; margin-top:6px; border-collapse:collapse; }
+  .apar-doc .doc-signatures td { width:33.33%; padding:9px 10px 0; text-align:center; font-size:8pt; vertical-align:top; }
+  .apar-doc .doc-signatures .sig-line { border-top:1px solid #111827; padding-top:3px; }
+  .apar-doc .doc-signatures .sig-role { font-weight:700; }
+  .apar-doc .doc-footer { margin-top:2px; border-top:1px solid #d1d5db; padding-top:3px; font-size:6.8pt; color:#6b7280; display:flex; justify-content:space-between; gap:10px; }
+  .apar-doc .doc-watermark { position:absolute; top:42%; left:0; right:0; text-align:center; font-size:54pt; letter-spacing:.18em; color:rgba(15,23,42,.06); transform:rotate(-18deg); font-weight:700; }
+  .apar-doc .override-list { margin:3px 0 0; padding-left:13px; font-size:7.2pt; color:#6b21a8; }
+  .apar-doc .doc-rule { font-size:7.2pt; color:#4b5563; margin-top:3px; }
+</style>
+
+<div class="apar-doc" style="position:relative;">
+  {% if is_provisional %}<div class="doc-watermark">PROVISIONAL</div>{% endif %}
+
+  <div class="doc-header">
+    <img class="doc-logo" src="{{ logo_src }}" alt="NIT Patna emblem">
+    <div class="doc-institute">
+      <h1>NATIONAL INSTITUTE OF TECHNOLOGY PATNA</h1>
+      <div class="hindi">राष्ट्रीय प्रौद्योगिकी संस्थान पटना</div>
+      <div class="addr">Ashok Rajpath, Patna — 800005, Bihar, India · An Institute of National Importance</div>
+    </div>
+    <div style="width:56px;"></div>
+  </div>
+
+  <div class="doc-title">
+    <h2>Annual Performance Assessment Report (APAR) — Technical Staff</h2>
+    <div class="ay">Assessment Year {{ year.name }} · {{ year.start_date|date:"j F Y" }} to {{ year.end_date|date:"j F Y" }}</div>
+  </div>
+
+  <div class="doc-meta-row">
+    <span>Employee: {{ staff.user.full_name }} ({{ staff.employee_code }})</span>
+    <span>Status: {{ apar.get_status_display }}</span>
+  </div>
+
+  <div class="doc-section">
+    <h3>Part I — Particulars of the Employee</h3>
+    <table class="doc-table">
+      <tr><th scope="row" class="label">1. Name</th><td>{{ staff.user.full_name }}</td><th scope="row" class="label">2. Father's name</th><td>{{ staff.father_name }}</td></tr>
+      <tr><th scope="row" class="label">3. Date of birth</th><td>{{ staff.date_of_birth|date:"j F Y" }}</td><th scope="row" class="label">4. Designation</th><td>{{ staff.designation }}</td></tr>
+      <tr><th scope="row" class="label">5. Date of joining institute</th><td>{{ staff.date_of_joining|date:"j F Y" }}</td><th scope="row" class="label">6. Present post since</th><td>{{ staff.current_post_since|date:"j F Y" }}</td></tr>
+      <tr><th scope="row" class="label">7. Department / lab</th><td>{{ staff.department.name }}<br>{{ staff.lab_name|default:"—" }}</td><th scope="row" class="label">8. Permanent / contract</th><td>{{ staff.get_employment_type_display }}</td></tr>
+      <tr><th scope="row" class="label">9. Pay level (7th CPC)</th><td>{{ staff.pay_level }}</td><th scope="row" class="label">Employee code / station</th><td>{{ staff.employee_code }} · Patna</td></tr>
+    </table>
+  </div>
+
+  <div class="doc-section">
+    <h3>Part A — Assessment by the Reporting Officer</h3>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th style="width:22px;">#</th>
+          <th>Parameter</th>
+          <th style="width:44px;">Evidence<br>score</th>
+          <th style="width:62px;">Suggested</th>
+          <th style="width:66px;">Rating<br>(word)</th>
+          <th>Officer's remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in document_rows %}
+        <tr>
+          <td class="num">{{ row.parameter.order }}</td>
+          <td>{{ row.parameter.name }}</td>
+          <td class="score">{% if row.rating.evidence_score is not None %}{{ row.rating.evidence_score }}{% else %}—{% endif %}</td>
+          <td class="grade">{% if row.rating.suggested_band %}{{ row.rating.suggested_display }}{% else %}—{% endif %}</td>
+          <td class="grade">{% if row.rating.final_band %}{{ row.rating.final_display }}{% else %}Not rated{% endif %}</td>
+          <td>{% if row.rating.comment %}{{ row.rating.comment }}{% elif row.rating.is_overridden %}<span class="override-note-doc">Override recorded; reason in audit trail.</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td colspan="3" style="text-align:right; font-weight:700; background:#f9fafb;">Weighted overall score</td>
+          <td class="score" style="font-weight:700;">{% if apar.overall_score %}{{ apar.overall_score }}{% else %}—{% endif %}</td>
+          <td class="grade">{% if apar.final_overall_band %}{{ apar.get_final_overall_band_display }}{% elif apar.suggested_overall_band %}{{ apar.get_suggested_overall_band_display }}{% else %}Pending{% endif %}</td>
+          <td class="doc-note">Part A uses the officer's final words, weighted by parameter weights.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="doc-rule">Ratings are recorded in words: Outstanding, Very Good, Good, Average, Poor. Suggested ratings are advisory; every override is recorded with a reason and timestamp.</div>
+    {% if override_logs %}
+    <ul class="override-list">
+      {% for log in override_logs %}<li>Parameter {{ log.parameter.order }} — {{ log.get_old_band_display|default:"No suggestion" }} → {{ log.get_new_band_display }} by {{ log.officer.full_name|default:"Reporting Officer" }} ({{ log.created_at|date:"j M Y, H:i" }}): {{ log.reason|truncatechars:180 }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  <div class="doc-section">
+    <h3>Part B — Assessment by the Reviewing Officer</h3>
+    <table class="doc-table">
+      <tr><th scope="row" class="label">Length of service</th><td>{{ apar.length_of_service|default:staff.service_years }}</td></tr>
+      <tr><th scope="row" class="label">Overall assessment</th><td class="grade" style="text-align:left;">{{ apar.get_part_b_assessment_display|default:"Pending" }}</td></tr>
+      <tr><th scope="row" class="label">Communicable remarks</th><td>{{ apar.communicable_remarks|default:"Pending review."|linebreaksbr }}</td></tr>
+      <tr><th scope="row" class="label">Development suggestions</th><td>{{ apar.development_suggestions|default:"—"|linebreaksbr }}</td></tr>
+      <tr><th scope="row" class="label">Other comments</th><td>{{ apar.other_comments|default:"—"|linebreaksbr }}</td></tr>
+    </table>
+  </div>
+
+  <table class="doc-signatures">
+    <tr>
+      <td><div class="sig-line"><span class="sig-role">{{ apar.reporting_officer.full_name|default:"Reporting Officer" }}</span><br>Reporting Officer<br>{{ apar.academic_year.review_deadline|date:"j F Y" }}</div></td>
+      <td><div class="sig-line"><span class="sig-role">{{ apar.reviewing_officer.full_name|default:"Reviewing Officer" }}</span><br>Reviewing Officer<br>{% if apar.finalized_at %}{{ apar.finalized_at|date:"j F Y" }}{% else %}Date: ____________{% endif %}</div></td>
+      <td><div class="sig-line"><span class="sig-role">{{ staff.user.full_name }}</span><br>Signature of Staff Member<br>(acknowledgement of communicated remarks)</div></td>
+    </tr>
+  </table>
+
+  <div class="doc-footer">
+    <span>Generated by APAR Portal, NIT Patna on {{ generated_on|date:"j F Y" }} · Document reference APAR/{{ year.name }}/{{ staff.employee_code }}</span>
+    <span>{% if apar.status == "FINALIZED" %}Finalised {{ apar.finalized_at|date:"j M Y" }}{% else %}Provisional — not valid until finalised{% endif %}</span>
+  </div>
+</div>

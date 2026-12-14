@@ -1,0 +1,105 @@
+{% load humanize %}
+<div class="card-surface">
+  <div class="evidence-head">
+    <div>
+      <div class="small-label">Parameter {{ parameter.order }} of 12 · weight {{ parameter.weight }}</div>
+      <h2>{{ parameter.name }}</h2>
+      <div class="cat">{{ parameter.get_category_display }} · {{ parameter.description }}</div>
+    </div>
+    <div class="ring-inline">
+      <div class="ring" style="--value: {{ evidence.coverage }}" role="img" aria-label="{{ evidence.coverage }} percent of evidence sources available"><span>{{ evidence.coverage }}%</span></div>
+      <div class="tiny muted">evidence<br>coverage</div>
+    </div>
+  </div>
+
+  {% if saved %}<div class="alert alert-success py-2 px-3 mb-3" role="status">Rating saved. The suggestion and audit trail are up to date.</div>{% endif %}
+  {% if error %}<div class="error-banner mb-3" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="evidence-list" aria-label="Evidence collected">
+    {% for source in evidence.sources %}
+    <div class="evidence-msg">
+      <span class="evidence-icon">
+        {% if source.key == "attendance" %}{% include "partials/icon.html" with name="calendar" size=17 %}
+        {% elif source.key == "tasks" %}{% include "partials/icon.html" with name="clipboard" size=17 %}
+        {% elif source.key == "tickets" %}{% include "partials/icon.html" with name="wrench" size=17 %}
+        {% elif source.key == "feedback" %}{% include "partials/icon.html" with name="message" size=17 %}
+        {% else %}{% include "partials/icon.html" with name="book" size=17 %}{% endif %}
+      </span>
+      <div class="evidence-body">
+        <div class="evidence-label">{{ source.label }}{% if source.available %}<span class="chip status-green" style="font-size:9px; padding:2px 6px;">Data ready</span>{% else %}<span class="chip status-grey" style="font-size:9px; padding:2px 6px;">No data</span>{% endif %}</div>
+        <div class="evidence-copy">{{ source.summary }}</div>
+      </div>
+      {% if source.score is not None %}<span class="evidence-score">{{ source.score }}/100</span>{% endif %}
+    </div>
+    {% empty %}
+    <div class="evidence-empty">No evidence sources are configured for this parameter. Rate it manually with a comment.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="suggestion-bubble">
+  <div class="suggestion-top">
+    <div class="suggestion-title">{% include "partials/icon.html" with name="sparkles" size=15 %} Smart suggestion</div>
+    <span class="confidence">
+      {% include "partials/icon.html" with name="shield" size=12 %}
+      {{ evidence.confidence|capfirst }} confidence
+    </span>
+  </div>
+  {% if evidence.score is not None %}
+  <div class="d-flex align-items-baseline justify-content-between gap-2 flex-wrap mt-1">
+    <div class="suggestion-band">{{ evidence.band_label }} <small>{{ evidence.score }}/100</small></div>
+    <button class="btn-lime" type="button" data-use-suggestion="{{ rating.suggested_band }}">Use suggestion</button>
+  </div>
+  <div class="suggestion-reason">{{ evidence.reasoning }}</div>
+  {% else %}
+  <div class="suggestion-band" style="font-size:16px; margin-top:4px;">Not enough evidence for a suggestion</div>
+  <div class="suggestion-reason">{{ evidence.reasoning }} You can still select a word below; the override will be recorded.</div>
+  {% endif %}
+</div>
+
+{% if can_edit %}
+<form id="rating-form" class="card-surface rating-form" method="post"
+      action="{% url 'rating_save' apar.pk parameter.code %}"
+      hx-post="{% url 'rating_save' apar.pk parameter.code %}"
+      hx-target="#rating-centre" hx-swap="innerHTML"
+      data-rating-form data-suggested="{{ rating.suggested_band }}">
+  {% csrf_token %}
+  <fieldset>
+    <legend class="form-label mb-2">Officer rating — choose the word (the APAR requires words, not ticks)</legend>
+    <div class="rating-options">
+      {% for value, label in bands %}
+      <div class="rating-option">
+        <input type="radio" name="final_band" id="band_{{ value }}" value="{{ value }}" {% if rating.final_band == value %}checked{% endif %} {% if rating.suggested_band == value %}data-suggested="true"{% endif %}>
+        <label for="band_{{ value }}">{{ label }}<small>{% if value == "OUTSTANDING" %}95 pts{% elif value == "VERY_GOOD" %}82 pts{% elif value == "GOOD" %}67 pts{% elif value == "AVERAGE" %}49 pts{% else %}25 pts{% endif %}{% if rating.suggested_band == value %} · suggested{% endif %}</small></label>
+      </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="override-note" data-override-note hidden>
+    {% include "partials/icon.html" with name="alert" size=13 %}
+    You are overriding the suggested rating. A written reason is mandatory and will be stored in the audit trail.
+  </div>
+
+  <div class="comment-wrap">
+    <label class="form-label" for="id_comment">Comment for the record <span class="tiny muted">(mandatory when overriding)</span></label>
+    <textarea class="form-control" id="id_comment" name="comment" data-comment maxlength="4000" placeholder="Give the reason for your rating or override. This is visible to the Reviewing Officer and Admin.">{{ rating.comment }}</textarea>
+  </div>
+  <div>
+    <label class="form-label" for="id_evidence_note">Evidence note <span class="tiny muted">(optional, officer-only)</span></label>
+    <input class="form-control" id="id_evidence_note" name="evidence_note" maxlength="500" value="{{ rating.evidence_note }}" placeholder="e.g. Direct observation during the October lab inspection">
+  </div>
+  <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+    <span class="tiny muted">{% if rating.updated_at %}Last saved {{ rating.updated_at|naturaltime }}{% else %}Not rated yet{% endif %}{% if rating.is_overridden %} · <span style="color:#6d28d9;">Override logged</span>{% endif %}</span>
+    <button class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="save" size=14 %} Save rating</button>
+  </div>
+</form>
+{% else %}
+<div class="card-surface">
+  <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Recorded rating</h2><p class="tiny muted mb-0">Part A is read-only at this stage.</p></div>
+    {% if rating.final_band %}<span class="chip band-{{ rating.final_band|lower }}">{{ rating.final_display }}</span>{% else %}<span class="chip status-grey">Not rated</span>{% endif %}
+  </div>
+  {% if rating.comment %}<div class="callout callout-blue">{{ rating.comment }}</div>{% else %}<p class="tiny muted">No officer comment recorded.</p>{% endif %}
+  {% if rating.evidence_note %}<p class="tiny muted mt-2 mb-0">Evidence note: {{ rating.evidence_note }}</p>{% endif %}
+</div>
+{% endif %}

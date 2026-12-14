@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block crumb_label %}Error 403{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="max-width:600px; margin:48px auto; background:#fff; border:1px solid var(--border); border-radius:18px; padding:40px;">
+  <div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:#fef2f2;display:grid;place-items:center;margin:0 auto 16px;color:#b91c1c;">
+    {% include "partials/icon.html" with name="lock" size=28 %}
+  </div>
+  <h1 style="font-size:26px; letter-spacing:-.04em;">You do not have access to this page</h1>
+  <p class="lede">Your role does not permit this action. If you believe this is a mistake, ask the APAR administrator to review your role mapping.</p>
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    <a class="btn btn-outline" href="javascript:history.back()">Go back</a>
+    <a class="btn btn-primary" href="{% url 'home' %}">Dashboard</a>
+  </div>
+</div>
+{% endblock %}

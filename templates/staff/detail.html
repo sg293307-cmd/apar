@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Staff / {{ staff.user.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="d-flex align-items-center gap-3">
+    <span class="avatar lg">{{ staff.user.initials }}</span>
+    <div>
+      <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+        <span class="chip status-blue">{{ staff.department.code }}</span>
+        <span class="chip {% if staff.employment_type == 'PERMANENT' %}status-green{% else %}status-amber{% endif %}">{{ staff.get_employment_type_display }}</span>
+        {% if not staff.is_active %}<span class="chip status-red">Inactive</span>{% endif %}
+      </div>
+      <h1>{{ staff.user.full_name }}</h1>
+      <p class="lede">{{ staff.designation }} · {{ staff.lab_name|default:staff.department.name }} · {{ staff.user.email }}</p>
+    </div>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'staff_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} All staff</a>
+    {% if can_edit %}
+    <a class="btn btn-outline" href="{% url 'staff_edit' staff.pk %}">{% include "partials/icon.html" with name="edit" size=14 %} Edit master data</a>
+    {% endif %}
+    {% if apar %}
+      {% if apar.status == "FINALIZED" and can_see_full %}
+      <a class="btn btn-primary" href="{% url 'report_preview' apar.pk %}">View APAR</a>
+      {% elif can_review_now %}
+      <a class="btn btn-primary" href="{% url 'review_apar' apar.pk %}">Review Part B</a>
+      {% elif can_rate_now %}
+      <a class="btn btn-primary" href="{% url 'rating_workspace' apar.pk %}">Open rating workspace</a>
+      {% elif can_see_full %}
+      <a class="btn btn-outline" href="{% url 'report_preview' apar.pk %}">View progress</a>
+      {% endif %}
+    {% elif is_admin_user or request.user == staff.reporting_officer %}
+    <form method="post" action="{% url 'apar_start' staff.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="plus" size=15 %} Start APAR {{ year.name }}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface" aria-labelledby="master-data">
+      <div class="card-head">
+        <div><h2 id="master-data">Master data <span class="tiny muted fw-normal">(Items 1–9)</span></h2><p class="sub">Auto-filled from the staff register. Editable by Admin only.</p></div>
+        <span class="chip status-grey">Updated {{ staff.updated_at|date:"j M Y" }}</span>
+      </div>
+      <dl class="definition-grid">
+        <dt>1. Name</dt><dd>{{ staff.user.full_name }}</dd>
+        <dt>2. Father's name</dt><dd>{{ staff.father_name }}</dd>
+        <dt>3. Date of birth</dt><dd>{{ staff.date_of_birth|date:"j F Y" }} <span class="muted tiny">({{ staff.age }} years)</span></dd>
+        <dt>4. Designation</dt><dd>{{ staff.designation }}</dd>
+        <dt>5. Date of joining institute</dt><dd>{{ staff.date_of_joining|date:"j F Y" }}</dd>
+        <dt>6. Present post since</dt><dd>{{ staff.current_post_since|date:"j F Y" }} <span class="muted tiny">({{ staff.service_years }} total service)</span></dd>
+        <dt>7. Department / lab</dt><dd>{{ staff.department.name }} · {{ staff.lab_name|default:"—" }}</dd>
+        <dt>8. Employment type</dt><dd>{{ staff.get_employment_type_display }}</dd>
+        <dt>9. Pay level (7th CPC)</dt><dd>{{ staff.pay_level }}</dd>
+        <dt>Employee code</dt><dd class="mono">{{ staff.employee_code }}</dd>
+        <dt>Qualification</dt><dd>{{ staff.highest_qualification|default:"—" }}</dd>
+        <dt>Office</dt><dd>{{ staff.office_location|default:"—" }}{% if staff.office_phone %} · {{ staff.office_phone }}{% endif %}</dd>
+        <dt>Reporting Officer</dt><dd>{{ staff.reporting_officer.full_name|default:"Not assigned" }}</dd>
+        <dt>Reviewing Officer</dt><dd>{{ staff.reviewing_officer.full_name|default:"Not assigned" }}</dd>
+      </dl>
+    </section>
+
+    {% if can_see_full %}
+    <section class="card-surface tight" aria-labelledby="ratings-title">
+      <div class="p-4 pb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div><h2 class="section-title mb-0" id="ratings-title">Part A ratings</h2><p class="tiny muted mb-0">Words, not ticks. Suggestions are visible to officers only.</p></div>
+        {% if apar %}<span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>{% endif %}
+      </div>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Parameter</th><th>Suggested</th><th>Officer rating</th><th>Evidence</th></tr></thead>
+          <tbody>
+            {% for rating in ratings %}
+            <tr>
+              <td class="mono tiny">{{ rating.parameter.order }}</td>
+              <td><span class="fw-semibold d-block">{{ rating.parameter.name }}</span><span class="tiny muted">{{ rating.parameter.get_category_display }} · weight {{ rating.parameter.weight }}</span></td>
+              <td><span class="chip band-{{ rating.suggested_band|lower }}">{{ rating.suggested_display }}</span></td>
+              <td>
+                {% if rating.final_band %}
+                <span class="chip band-{{ rating.final_band|lower }}">{{ rating.final_display }}</span>
+                {% if rating.is_overridden %}<span class="tiny d-block mt-1" style="color:#6d28d9;">Override logged</span>{% endif %}
+                {% else %}<span class="chip status-grey">Not rated</span>{% endif %}
+              </td>
+              <td class="mono">{% if rating.evidence_score is not None %}{{ rating.evidence_score }}/100{% else %}—{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><p>No ratings yet. Start the APAR to generate suggestions.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% elif is_self %}
+    <section class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+      <div class="d-flex gap-3 align-items-start">
+        <span class="text-blue mt-1">{% include "partials/icon.html" with name="shield" size=20 %}</span>
+        <div>
+          <h2 class="section-title mb-1" style="font-size:16px;">Your full assessment stays confidential</h2>
+          <p class="tiny muted mb-2">Part A working notes and suggestions are visible only to your Reporting Officer, Reviewing Officer and the Admin team. Once finalised, you can read the remarks communicated to you.</p>
+          {% if apar and apar.status == "FINALIZED" %}<a class="btn btn-primary btn-sm" href="{% url 'staff_remarks' apar.pk %}">Read communicated remarks</a>{% else %}<span class="chip status-amber">In process</span>{% endif %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head">
+        <div><h2 class="section-title mb-0" style="font-size:16px;">APAR {{ year.name }}</h2><p class="tiny muted mb-0">Assessment cycle status</p></div>
+        {% if apar %}<span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>{% else %}<span class="chip status-grey">Not started</span>{% endif %}
+      </div>
+      {% if apar %}
+      <div class="ring-inline mb-3">
+        <div class="ring ring--lg ring--green" style="--value: {{ apar.progress_percent }}" role="img" aria-label="{{ apar.progress_percent }} percent complete"><span>{{ apar.progress_percent }}%</span></div>
+        <div>
+          <div class="stat-value" style="font-size:30px;">{{ apar.rated_count }}<span class="denom">/12</span></div>
+          <div class="tiny muted">parameters rated</div>
+        </div>
+      </div>
+      <dl class="definition-grid" style="grid-template-columns: 1fr auto;">
+        <dt>Reporting Officer</dt><dd>{{ apar.reporting_officer.full_name|default:"—" }}</dd>
+        <dt>Reviewing Officer</dt><dd>{{ apar.reviewing_officer.full_name|default:"—" }}</dd>
+        <dt>Overall score</dt><dd>{% if apar.overall_score %}{{ apar.overall_score }}/100{% else %}Pending{% endif %}</dd>
+        <dt>Overall band</dt><dd>{{ apar.get_final_overall_band_display|default:apar.get_suggested_overall_band_display|default:"Pending" }}</dd>
+        <dt>Review deadline</dt><dd>{{ year.review_deadline|date:"j M Y" }}</dd>
+      </dl>
+      {% if can_see_full and apar.is_locked %}
+      <a class="btn btn-outline w-100 mt-3" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="file" size=15 %} View final report</a>
+      {% endif %}
+      {% else %}
+      <div class="empty-state" style="padding:22px 6px;">
+        <div class="empty-icon">{% include "partials/icon.html" with name="clipboard" size=20 %}</div>
+        <h3>Not started</h3>
+        <p>No APAR exists for {{ year.name }} yet.</p>
+        {% if is_admin_user or request.user == staff.reporting_officer %}
+        <form method="post" action="{% url 'apar_start' staff.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Start APAR</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Evidence modules</h2><p class="tiny muted mb-0">Auto-collected this year</p></div></div>
+      <ul class="list-clean">
+        <li><span class="d-inline-flex align-items-center gap-2">{% include "partials/icon.html" with name="calendar" size=15 %} Attendance</span><span class="chip status-blue">{{ attendance_summary }} days</span></li>
+        <li><span class="d-inline-flex align-items-center gap-2">{% include "partials/icon.html" with name="clipboard" size=15 %} Tasks</span><span class="chip status-blue">{{ tasks|length }} latest</span></li>
+        <li><span class="d-inline-flex align-items-center gap-2">{% include "partials/icon.html" with name="wrench" size=15 %} Fault tickets</span><span class="chip status-blue">{{ tickets|length }} latest</span></li>
+        <li><span class="d-inline-flex align-items-center gap-2">{% include "partials/icon.html" with name="book" size=15 %} Quiz attempts</span><span class="chip status-blue">{{ quiz_attempts|length }} latest</span></li>
+      </ul>
+      <div class="d-grid gap-2 mt-3">
+        <a class="btn btn-outline btn-sm" href="{% url 'attendance' %}?staff={{ staff.pk }}">Attendance register</a>
+        <a class="btn btn-outline btn-sm" href="{% url 'task_list' %}?staff={{ staff.pk }}">Task log</a>
+        <a class="btn btn-outline btn-sm" href="{% url 'ticket_list' %}?staff={{ staff.pk }}">Fault tickets</a>
+      </div>
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Contact</h2></div></div>
+      <div class="tiny d-flex flex-column gap-2">
+        <span>{% include "partials/icon.html" with name="mail" size=14 %} {{ staff.user.email }}</span>
+        <span>{% include "partials/icon.html" with name="user" size=14 %} {{ staff.designation }}</span>
+        {% if staff.office_phone %}<span>{% include "partials/icon.html" with name="message" size=14 %} {{ staff.office_phone }}</span>{% endif %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

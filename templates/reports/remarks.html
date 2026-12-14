@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Remarks · {{ apar.academic_year.name }}{% endblock %}
+{% block crumb_label %}Reports / My remarks{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 align-items-center mb-1 flex-wrap">
+      <span class="chip status-purple">{{ apar.academic_year.name }}</span>
+      <span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>
+      {% if apar.finalized_at %}<span class="tiny muted">Finalised {{ apar.finalized_at|date:"j F Y" }}</span>{% endif %}
+    </div>
+    <h1>Your communicated APAR</h1>
+    <p class="lede">{{ apar.staff.designation }} · {{ apar.staff.lab_name|default:apar.staff.department.name }}. This is the assessment communicated to you by your Reviewing Officer.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'reports_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Back to reports</a>
+  </div>
+</div>
+
+{% if apar.status != "FINALIZED" %}
+<div class="callout callout-blue mb-4">
+  {% include "partials/icon.html" with name="clock" size=16 %}
+  <span>Your APAR is still in process. These sections will be completed after your Reviewing Officer finalises the report.</span>
+</div>
+{% endif %}
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface">
+      <div class="card-head">
+        <div><h2>Overall assessment</h2><p class="sub">Reviewing Officer's Part B</p></div>
+        {% if apar.part_b_assessment %}<span class="chip band-{{ apar.part_b_assessment|lower }}">{{ apar.get_part_b_assessment_display }}</span>{% endif %}
+      </div>
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <div class="ring ring--lg ring--green" style="--value: {{ apar.overall_score|default:0 }}" role="img" aria-label="Overall score">
+          <span>{% if apar.overall_score %}{{ apar.overall_score }}{% else %}—{% endif %}</span>
+        </div>
+        <div>
+          <div class="stat-value" style="font-size:26px;">{{ apar.get_final_overall_band_display|default:apar.get_suggested_overall_band_display|default:"Pending" }}</div>
+          <div class="tiny muted">Weighted score out of 100 · {{ apar.rated_count }} of 12 parameters assessed</div>
+        </div>
+      </div>
+      {% if apar.communicable_remarks %}
+      <div class="callout callout-lime mt-3">
+        {% include "partials/icon.html" with name="message" size=16 %}
+        <span>{{ apar.communicable_remarks|linebreaksbr }}</span>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if ratings %}
+    <section class="card-surface tight">
+      <div class="p-4 pb-2"><h2 class="section-title mb-0" style="font-size:17px;">Parameter-wise assessment</h2><p class="tiny muted mb-0">The words recorded in your APAR. Working notes remain officer-only.</p></div>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Parameter</th><th>Rating</th><th>Officer's remarks for the record</th></tr></thead>
+          <tbody>
+            {% for rating in ratings %}
+            <tr>
+              <td class="mono tiny">{{ rating.parameter.order }}</td>
+              <td><span class="fw-semibold">{{ rating.parameter.name }}</span></td>
+              <td>{% if rating.final_band %}<span class="chip band-{{ rating.final_band|lower }}">{{ rating.final_display }}</span>{% else %}<span class="chip status-grey">—</span>{% endif %}</td>
+              <td class="tiny">{{ rating.comment|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Development suggestions</h2></div></div>
+      <p class="tiny mb-0">{{ apar.development_suggestions|default:"No development suggestions were recorded."|linebreaksbr }}</p>
+    </section>
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Other comments</h2></div></div>
+      <p class="tiny mb-0">{{ apar.other_comments|default:"—"|linebreaksbr }}</p>
+    </section>
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:15px;">Acknowledgement</h2></div></div>
+      <p class="tiny muted mb-2">Use the official APAR form to acknowledge receipt of these remarks. Contact the Establishment section if anything appears incorrect.</p>
+      <a class="btn btn-outline btn-sm w-100" href="mailto:establishment@nitp.ac.in?subject=APAR%20{{ apar.academic_year.name }}%20acknowledgement">Contact Establishment</a>
+    </section>
+    <div class="callout callout-purple">
+      {% include "partials/icon.html" with name="shield" size=16 %}
+      <span>Part A working notes, evidence suggestions and override reasons stay confidential to your officers, in line with the APAR process.</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}

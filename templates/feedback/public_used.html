@@ -1,0 +1,15 @@
+{% extends "public_base.html" %}
+{% block title %}Link already used{% endblock %}
+{% block content %}
+<main class="public-card text-center">
+  <div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:#f1f5f9;display:grid;place-items:center;margin:8px auto 16px;">
+    {% include "partials/icon.html" with name="check-circle" size=28 %}
+  </div>
+  <h1>This feedback link has already been used</h1>
+  <p class="lede">Each link is single-use so duplicate responses cannot be submitted. Thank you — your response has been recorded anonymously.</p>
+  <div class="callout callout-blue text-start mt-4">
+    {% include "partials/icon.html" with name="shield" size=16 %}
+    <span>Need to say something else? Ask the lab office for a new one-time link.</span>
+  </div>
+</main>
+{% endblock %}

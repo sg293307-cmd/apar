@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}All ratings · {{ apar.staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Staff / {{ apar.staff.user.full_name }} / Ratings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>All ratings</h1>
+    <p class="lede">{{ apar.staff.user.full_name }} · {{ apar.academic_year.name }} · Suggestions, final words and evidence scores in one table.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'rating_workspace' apar.pk %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Rating workspace</a>
+    <a class="btn btn-outline" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="eye" size=14 %} Preview</a>
+  </div>
+</div>
+
+<section class="card-surface tight">
+  <div class="table-shell">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Parameter</th><th>Suggested</th><th>Final word</th><th>Evidence</th><th>Comment</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="mono tiny">{{ row.parameter.order }}</td>
+          <td><span class="fw-semibold d-block">{{ row.parameter.name }}</span><span class="tiny muted">{{ row.parameter.get_category_display }} · weight {{ row.parameter.weight }}</span></td>
+          <td>{% if row.rating.suggested_band %}<span class="chip band-{{ row.rating.suggested_band|lower }}">{{ row.rating.suggested_display }}</span>{% else %}<span class="tiny muted">—</span>{% endif %}</td>
+          <td>{% if row.rated %}<span class="chip band-{{ row.rating.final_band|lower }}">{{ row.rating.final_display }}</span>{% if row.overridden %}<span class="chip status-purple ms-1">Override</span>{% endif %}{% else %}<span class="chip status-grey">Not rated</span>{% endif %}</td>
+          <td class="mono tiny">{% if row.rating.evidence_score is not None %}{{ row.rating.evidence_score }}/100{% else %}—{% endif %}</td>
+          <td class="tiny" style="max-width:280px;">{{ row.rating.comment|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

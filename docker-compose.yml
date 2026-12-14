@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-apar}
+      POSTGRES_USER: ${POSTGRES_USER:-apar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apar} -d ${POSTGRES_DB:-apar}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [apar]
+
+  web:
+    build:
+      context: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-apar}
+      POSTGRES_USER: ${POSTGRES_USER:-apar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_HOST: db
+      BACKUP_DIR: /backups
+      SEED_DEMO: ${SEED_DEMO:-0}
+    volumes:
+      - static_data:/app/staticfiles
+      - media_data:/app/media
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - gnupg_data:/home/apar/.gnupg
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/auth/health/"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks: [apar]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/apar.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - static_data:/app/staticfiles:ro
+      - media_data:/app/media:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [apar]
+
+volumes:
+  db_data:
+  static_data:
+  media_data:
+  gnupg_data:
+
+networks:
+  apar:
+    driver: bridge

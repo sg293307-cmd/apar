@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Quizzes{% endblock %}
+{% block crumb_label %}Evidence / Quizzes{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Knowledge quizzes</h1>
+    <p class="lede">Auto-graded MCQs for technical and administrative knowledge. Your best attempt feeds Technical Knowledge and Administrative Procedure.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'evidence_hub' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Evidence hub</a>
+  </div>
+</div>
+
+{% if not can_take %}
+<div class="callout callout-blue mb-4">
+  {% include "partials/icon.html" with name="eye" size=16 %}
+  <span>Quizzes are attempted by staff. As an officer you can review results here and from each staff profile. Best scores are used in suggestions.</span>
+</div>
+{% endif %}
+
+<div class="grid-2 mb-4">
+  {% for row in quiz_rows %}
+  {% with quiz=row.quiz best=row.best %}
+  <article class="card-surface" style="display:flex; flex-direction:column; gap:13px;">
+    <div class="d-flex align-items-start justify-content-between gap-2">
+      <span class="module-icon">{% include "partials/icon.html" with name="book" size=19 %}</span>
+      <span class="chip {% if quiz.category == 'TECHNICAL' %}status-blue{% else %}status-purple{% endif %}">{{ quiz.get_category_display }}</span>
+    </div>
+    <div>
+      <h2 class="module-title">{{ quiz.title }}</h2>
+      <p class="module-desc">{{ quiz.description }}</p>
+    </div>
+    <div class="d-flex align-items-center gap-3 flex-wrap tiny muted">
+      <span>{% include "partials/icon.html" with name="clipboard" size=13 %} {{ quiz.question_count }} questions</span>
+      <span>{% include "partials/icon.html" with name="check-circle" size=13 %} Pass {{ quiz.pass_percentage }}%</span>
+      {% if quiz.max_score %}<span>{{ quiz.max_score }} marks</span>{% endif %}
+    </div>
+    <div class="d-flex align-items-center justify-content-between gap-2 mt-auto">
+      {% if best %}
+      <span class="chip {% if best.passed %}status-green{% else %}status-amber{% endif %}">Best {{ best.percentage }}%</span>
+      {% else %}
+      <span class="tiny muted">No attempt yet</span>
+      {% endif %}
+      {% if can_take %}
+      <a class="btn btn-primary btn-sm ms-auto" href="{% url 'quiz_take' quiz.pk %}">{% if best %}Retake quiz{% else %}Start quiz{% endif %} {% include "partials/icon.html" with name="arrow-right" size=13 %}</a>
+      {% else %}
+      <span class="tiny muted">Staff attempt only</span>
+      {% endif %}
+    </div>
+  </article>
+  {% endwith %}
+  {% empty %}
+  <div class="card-surface empty-state" style="grid-column:1/-1;"><h3>No quizzes configured</h3><p>An administrator can add quizzes from the Django admin.</p></div>
+  {% endfor %}
+</div>
+
+<div class="dashboard-grid">
+  <section class="card-surface tight">
+    <div class="p-4 pb-2"><h2 class="section-title mb-0" style="font-size:17px;">Recent attempts</h2><p class="tiny muted mb-0">Auto-graded on submission</p></div>
+    <div class="table-shell">
+      <table class="data-table">
+        <thead><tr><th>Staff</th><th>Quiz</th><th>Score</th><th>Result</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for attempt in attempts %}
+          <tr>
+            <td>{{ attempt.staff.user.full_name }}</td>
+            <td><span class="fw-semibold d-block">{{ attempt.quiz.title|truncatechars:38 }}</span><span class="tiny muted">{{ attempt.quiz.get_category_display }}</span></td>
+            <td class="mono">{{ attempt.score }}/{{ attempt.max_score }}</td>
+            <td><span class="chip {% if attempt.passed %}status-green{% else %}status-red{% endif %}">{{ attempt.percentage }}% {% if attempt.passed %}Pass{% else %}Fail{% endif %}</span></td>
+            <td class="tiny muted">{{ attempt.submitted_at|date:"j M Y"|default:"In progress" }}</td>
+            <td class="text-end"><a class="btn btn-outline btn-sm" href="{% url 'quiz_attempt' attempt.pk %}">Review</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><div class="empty-state"><p>No quiz attempts yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="stack">
+    <div class="callout callout-lime">
+      {% include "partials/icon.html" with name="sparkles" size=16 %}
+      <span>A quiz score is evidence, never the final rating. A 72% technical quiz might suggest “Good”, while strong task evidence could support “Very Good”.</span>
+    </div>
+    <div class="card-surface" style="background:#faf8ff; border-color:#ede9fe;">
+      <div class="fw-semibold mb-1" style="font-size:13px;">Fair assessment</div>
+      <p class="tiny muted mb-0">Quizzes are open-book knowledge checks, not exams. They are one signal among attendance, tasks, tickets and anonymous feedback.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

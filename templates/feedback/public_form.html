@@ -1,0 +1,40 @@
+{% extends "public_base.html" %}
+{% block title %}Share feedback{% endblock %}
+{% block content %}
+<main class="public-card">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <span class="chip status-green">{% include "partials/icon.html" with name="shield" size=11 %} Anonymous</span>
+    <span class="chip status-blue">{{ campaign.get_audience_display }}</span>
+    <span class="tiny muted">Closes {{ campaign.closes_at|date:"j M Y" }}</span>
+  </div>
+  <h1>Feedback for {{ campaign.staff.user.full_name }}</h1>
+  <p class="lede">{{ campaign.staff.designation }} · {{ campaign.staff.lab_name }} · {{ campaign.staff.department.name }}</p>
+
+  <div class="callout callout-lime mb-4">
+    {% include "partials/icon.html" with name="sparkles" size=16 %}
+    <span>Your response is anonymous. It is stored without your name, email or the link you used, and cannot be traced back to you.</span>
+  </div>
+
+  <form method="post" action="{% url 'feedback_public_submit' token.token %}">
+    {% csrf_token %}
+    {% for key, text in questions %}
+    <div class="question-block">
+      <div class="question-text">{{ forloop.counter }}. {{ text }}</div>
+      <div class="scale-options" role="radiogroup" aria-label="{{ text }}">
+        <div class="scale-option"><input type="radio" id="{{ key }}_1" name="{{ key }}" value="1" required><label for="{{ key }}_1"><b>1</b>Poor</label></div>
+        <div class="scale-option"><input type="radio" id="{{ key }}_2" name="{{ key }}" value="2"><label for="{{ key }}_2"><b>2</b>Fair</label></div>
+        <div class="scale-option"><input type="radio" id="{{ key }}_3" name="{{ key }}" value="3"><label for="{{ key }}_3"><b>3</b>Good</label></div>
+        <div class="scale-option"><input type="radio" id="{{ key }}_4" name="{{ key }}" value="4"><label for="{{ key }}_4"><b>4</b>Very good</label></div>
+        <div class="scale-option"><input type="radio" id="{{ key }}_5" name="{{ key }}" value="5"><label for="{{ key }}_5"><b>5</b>Excellent</label></div>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="question-block">
+      <label class="question-text" for="comment">Anything else you would like to share? <span class="tiny muted fw-normal">(optional, anonymous)</span></label>
+      <textarea class="form-control" id="comment" name="comment" maxlength="2000" rows="4" placeholder="Specific examples help the officer understand the context."></textarea>
+    </div>
+    <button class="btn btn-primary w-100 mt-3" type="submit">Submit anonymous feedback</button>
+    <p class="tiny muted text-center mt-3 mb-0">This link can be used once. Submitting replaces no other response.</p>
+  </form>
+</main>
+{% endblock %}

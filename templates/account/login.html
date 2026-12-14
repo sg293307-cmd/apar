@@ -1,0 +1,116 @@
+{% load static socialaccount %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Sign in · APAR Portal · NIT Patna</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body class="login-body">
+<div class="login-shell">
+  <aside class="login-aside">
+    <a class="brand" href="{% url 'home' %}" style="color:#fff;">
+      <span class="brand-mark" style="background:#fff; color:var(--navy);">AP</span>
+      <span>
+        <span class="brand-name d-block">APAR Portal</span>
+        <span class="brand-sub" style="color:#94a3b8;">NIT Patna · Technical Staff</span>
+      </span>
+    </a>
+    <div class="login-aside-copy">
+      <span class="chip" style="background:rgba(167,139,250,.18); color:#ddd6fe;">Annual Performance Assessment</span>
+      <h1>Evidence-backed APARs, without the paperwork.</h1>
+      <p>Attendance, tasks, fault tickets, quizzes and anonymous feedback become a transparent, auditable assessment — with human judgement always in the loop.</p>
+      <ul class="login-points">
+        <li><span class="login-tick">✓</span> 12 parameters, words not ticks</li>
+        <li><span class="login-tick">✓</span> Reporting → Reviewing → locked final report</li>
+        <li><span class="login-tick">✓</span> One-time anonymous feedback links</li>
+        <li><span class="login-tick">✓</span> Full audit trail and DPDP-aligned privacy</li>
+      </ul>
+    </div>
+    <div class="login-aside-foot">
+      <img src="{% static 'img/nitp-emblem.svg' %}" alt="" width="34" height="34" style="background:#fff; border-radius:50%;">
+      <span>National Institute of Technology Patna<br><span style="color:#94a3b8;">An Institute of National Importance</span></span>
+    </div>
+  </aside>
+
+  <main class="login-main">
+    <div class="login-card">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="chip status-purple">Institutional access</span>
+      </div>
+      <h2>Sign in to APAR Portal</h2>
+      <p class="login-sub">Use your <strong>@nitp.ac.in</strong> Google or Microsoft account. Roles are granted by the administrator after first sign-in.</p>
+
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger py-2 px-3 small" role="alert">{{ form.non_field_errors|join:" " }}</div>
+      {% endif %}
+      {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} py-2 px-3 small" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="sso-stack">
+        {% provider_login_url "google" process="login" as google_url %}
+        {% provider_login_url "microsoft" process="login" as microsoft_url %}
+        {% if google_url %}<a class="btn btn-sso" href="{{ google_url }}"><span class="sso-mark">G</span> Continue with Google</a>{% endif %}
+        {% if microsoft_url %}<a class="btn btn-sso" href="{{ microsoft_url }}"><span class="sso-mark ms">M</span> Continue with Microsoft</a>{% endif %}
+        {% if not google_url and not microsoft_url %}
+        <div class="callout callout-blue tiny">SSO providers are not configured on this deployment. Use the administrator-created account below, or contact the APAR administrator.</div>
+        {% endif %}
+      </div>
+
+      <details class="login-details">
+        <summary>Sign in with email and password</summary>
+        <form method="post" action="{% url 'account_login' %}" class="mt-3">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="id_login">Institutional email</label>
+            <input class="form-control" type="email" id="id_login" name="login" autocomplete="email" placeholder="name@nitp.ac.in" value="{{ form.login.value|default:'' }}" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="id_password">Password</label>
+            <input class="form-control" type="password" id="id_password" name="password" autocomplete="current-password" required>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <label class="form-check tiny mb-0"><input class="form-check-input" type="checkbox" name="remember" {% if form.remember.value %}checked{% endif %}> Remember me</label>
+            <a class="tiny" href="{% url 'account_reset_password' %}">Forgot password?</a>
+          </div>
+          {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+          <button class="btn btn-primary w-100" type="submit">Sign in</button>
+        </form>
+      </details>
+
+      {% if allow_demo_login and demo_accounts %}
+      <div class="login-demo">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="chip status-amber">Local evaluation</span>
+          <span class="tiny muted">Demo sign-in is enabled on this deployment</span>
+        </div>
+        <form method="post" action="{% url 'demo_login' %}">
+          {% csrf_token %}
+          <div class="d-flex flex-column gap-2">
+            {% for account in demo_accounts %}
+            <button class="demo-account" type="submit" name="email" value="{{ account.email }}">
+              <span class="avatar" style="width:28px;height:28px;font-size:10px;">{{ account.name|slice:":2"|upper }}</span>
+              <span class="text-start"><span class="fw-semibold d-block tiny">{{ account.name }}</span><span class="tiny muted">{{ account.role }}</span></span>
+              <span class="tiny muted ms-auto">{{ account.email }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </form>
+        <p class="tiny muted mt-2 mb-0">Password for all demo accounts: <code>AparDemo!2026</code>. Demo sign-in is disabled in production.</p>
+      </div>
+      {% endif %}
+
+      <p class="login-legal">By signing in you agree to institutional acceptable-use policy. Access is limited to authorised NIT Patna staff. Activity is logged for security and audit.</p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

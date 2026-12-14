@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Audit trail · {{ apar.staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Reports / {{ apar.staff.user.full_name }} / Audit trail{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex gap-2 align-items-center mb-1 flex-wrap">
+      <span class="chip status-purple">{{ apar.academic_year.name }}</span>
+      <span class="chip {{ apar.status_tone }}">{{ apar.get_status_display }}</span>
+      <span class="tiny muted">Every change is retained and attributable</span>
+    </div>
+    <h1>Audit trail</h1>
+    <p class="lede">{{ apar.staff.user.full_name }} · {{ apar.staff.designation }} · {{ apar.staff.department.name }}</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="eye" size=14 %} Preview report</a>
+    <a class="btn btn-outline" href="{% url 'reports_list' %}">{% include "partials/icon.html" with name="arrow-left" size=14 %} Reports</a>
+  </div>
+</div>
+
+<div class="callout callout-blue mb-4">
+  {% include "partials/icon.html" with name="shield" size=16 %}
+  <span>History is append-only. Overrides require a written reason; each entry records the officer, timestamp and changed values. Retained for institutional audit and DPDP Act accountability.</span>
+</div>
+
+<div class="dashboard-grid">
+  <div class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2>APAR changes</h2><p class="sub">Workflow, Part B and overall grade</p></div></div>
+      <ul class="timeline">
+        {% for record in history %}
+        <li>
+          <span class="timeline-dot"></span>
+          <div class="timeline-body">
+            <div class="d-flex justify-content-between gap-2 flex-wrap">
+              <span class="fw-semibold tiny">{% if record.history_type == "+" %}APAR created{% elif record.history_type == "~" %}APAR updated{% else %}APAR deleted{% endif %}</span>
+              <span class="tiny muted">{{ record.history_date|date:"j M Y, H:i" }}</span>
+            </div>
+            <div class="tiny muted">
+              {% if record.history_user %}{{ record.history_user.full_name }}{% else %}System{% endif %}
+              {% if record.history_type == "~" %}
+                · status {% if record.status %}<span class="chip status-grey">{{ record.get_status_display }}</span>{% endif %}
+                {% if record.overall_score %} · overall {{ record.overall_score }}/100{% endif %}
+              {% endif %}
+            </div>
+          </div>
+        </li>
+        {% empty %}<li><span class="tiny muted">No APAR changes recorded.</span></li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2>Rating changes</h2><p class="sub">Suggested vs final word, with officer attribution</p></div><span class="chip status-grey">{{ rating_history|length }} entries</span></div>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>When</th><th>Parameter</th><th>Suggested</th><th>Final word</th><th>By</th></tr></thead>
+          <tbody>
+            {% for record in rating_history %}
+            <tr>
+              <td class="tiny muted mono">{{ record.history_date|date:"j M Y, H:i" }}</td>
+              <td class="tiny">{{ record.parameter.display_short }}</td>
+              <td class="tiny muted">{{ record.suggested_display }}</td>
+              <td>{% if record.final_band %}<span class="chip band-{{ record.final_band|lower }}">{{ record.final_display }}</span>{% else %}<span class="chip status-grey">—</span>{% endif %}</td>
+              <td class="tiny">{{ record.history_user.full_name|default:"System" }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="5"><div class="empty-state"><p>No rating changes yet.</p></div></td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Overrides</h2><p class="tiny muted mb-0">Mandatory written reasons</p></div></div>
+      {% for log in override_logs %}
+      <div class="override-entry">
+        <div class="d-flex justify-content-between gap-2"><span class="fw-semibold tiny">Parameter {{ log.parameter.order }} · {{ log.parameter.display_short }}</span><span class="tiny muted">{{ log.created_at|date:"j M Y" }}</span></div>
+        <div class="tiny mt-1">{{ log.get_old_band_display|default:"No suggestion" }} → <strong>{{ log.get_new_band_display }}</strong> · {{ log.officer.full_name|default:"Officer" }}</div>
+        <p class="tiny muted mt-1 mb-0">“{{ log.reason }}”</p>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="padding:16px 0;"><p class="tiny mb-0">No overrides recorded. All ratings follow the evidence suggestions.</p></div>
+      {% endfor %}
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">System events</h2><p class="tiny muted mb-0">Submissions, PDF downloads, finalisation</p></div></div>
+      <ul class="list-clean">
+        {% for event in events %}
+        <li><span><span class="fw-semibold d-block tiny">{{ event.action }}</span><span class="tiny muted">{{ event.actor.full_name|default:"System" }} · {{ event.created_at|date:"j M, H:i" }}</span></span></li>
+        {% empty %}<li><span class="tiny muted">No system events recorded.</span></li>{% endfor %}
+      </ul>
+    </section>
+
+    <div class="callout callout-purple">
+      {% include "partials/icon.html" with name="lock" size=16 %}
+      <span>Finalised APARs are locked. Any correction after finalisation requires an administrator and is itself logged.</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% for row in parameter_rows %}
+<a class="parameter-item {% if row.parameter.pk == parameter.pk %}active{% endif %}"
+   href="{% url 'rating_parameter' apar.pk row.parameter.code %}"
+   hx-get="{% url 'rating_parameter' apar.pk row.parameter.code %}"
+   hx-target="#rating-centre"
+   hx-swap="innerHTML"
+   hx-push-url="true"
+   {% if row.parameter.pk == parameter.pk %}aria-current="true"{% endif %}>
+  <span class="param-num">{{ forloop.counter }}</span>
+  {% if row.rated %}
+  <span class="ring ring--sm ring--green" style="--value: 100" aria-hidden="true"><span>✓</span></span>
+  {% elif row.rating.evidence_score is not None %}
+  <span class="ring ring--sm" style="--value: {{ row.rating.evidence_score|floatformat:0 }}" aria-hidden="true"><span>{{ row.rating.evidence_score|floatformat:0 }}</span></span>
+  {% else %}
+  <span class="ring ring--sm" style="--value: 0" aria-hidden="true"><span>—</span></span>
+  {% endif %}
+  <span class="param-main">
+    <span class="param-name">{{ row.parameter.display_short }}</span>
+    <span class="param-sub d-flex align-items-center gap-1">
+      {% if row.rated %}<span class="chip status-green" style="font-size:9px; padding:2px 6px;">Rated</span>
+      {% elif row.rating.evidence_score is not None %}<span class="chip status-blue" style="font-size:9px; padding:2px 6px;">Ready</span>
+      {% else %}<span class="chip status-new" style="font-size:9px; padding:2px 6px;">New</span>{% endif %}
+      <span>{% if row.rating.evidence_score is not None %}{{ row.rating.evidence_score }}/100{% else %}No evidence{% endif %}</span>
+    </span>
+  </span>
+  {% if row.overridden %}<span class="chip status-purple" style="font-size:9px; padding:2px 6px;">Override</span>{% endif %}
+</a>
+{% endfor %}

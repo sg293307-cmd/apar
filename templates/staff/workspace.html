@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Rating workspace · {{ staff.user.full_name }}{% endblock %}
+{% block crumb_label %}Staff / {{ staff.user.full_name }} / Rating workspace{% endblock %}
+
+{% block content %}
+<div class="workspace-header">
+  <a class="crumb-back" href="{% url 'staff_detail' staff.pk %}" aria-label="Back to staff profile">{% include "partials/icon.html" with name="arrow-left" size=15 %}</a>
+  <span class="avatar">{{ staff.user.initials }}</span>
+  <div class="flex-grow-1">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1 class="workspace-title">Part A · {{ staff.user.full_name }}</h1>
+      <span class="chip {{ apar.status_tone }}"><span class="dot"></span>{{ apar.get_status_display }}</span>
+      {% if apar.is_locked %}<span class="chip status-grey">{% include "partials/icon.html" with name="lock" size=11 %} Locked</span>{% endif %}
+    </div>
+    <div class="workspace-sub">{{ staff.designation }} · {{ staff.lab_name|default:staff.department.name }} · APAR {{ year.name }} · Suggested words are auto-generated from evidence</div>
+  </div>
+  <div class="ring-inline">
+    <div class="ring ring--sm ring--green" style="--value: {{ progress_percent }}" role="img" aria-label="{{ progress_percent }} percent of parameters rated"><span>{{ progress_percent }}%</span></div>
+    <div class="tiny muted"><span class="fw-semibold text-navy">{{ rated_count }}/12</span><br>rated</div>
+  </div>
+  <a class="btn btn-outline btn-sm" href="{% url 'report_preview' apar.pk %}">{% include "partials/icon.html" with name="eye" size=14 %} Preview report</a>
+</div>
+
+{% if not can_edit %}
+<div class="callout {% if apar.is_locked %}callout-blue{% else %}callout-purple{% endif %} mb-3">
+  {% include "partials/icon.html" with name="lock" size=17 %}
+  <span>{% if apar.is_locked %}This APAR is finalised and locked. The report and ratings are read-only.{% else %}This APAR has moved to the Reviewing Officer. Part A is read-only for the Reporting Officer.{% endif %}</span>
+</div>
+{% endif %}
+
+<div class="workspace-grid">
+  <aside class="card-surface parameter-panel" style="position:sticky; top:96px;" aria-label="Assessment parameters">
+    <div class="parameter-panel-head">
+      <div><div class="small-label">Part A</div><div class="fw-semibold" style="font-size:14px;">12 parameters</div></div>
+      <span id="parameter-count" class="chip status-grey">{{ rated_count }}/12</span>
+    </div>
+    <div id="parameter-list" class="parameter-list">
+      {% include "staff/partials/parameter_list.html" %}
+    </div>
+    <div class="insights-card" data-tips="{{ tips_json|escape }}">
+      <h2>{% include "partials/icon.html" with name="sparkles" size=14 %} Insights</h2>
+      <div class="insight-tip" data-tip-text>{{ tips.0 }}</div>
+      <div class="insight-dots" aria-hidden="true">
+        <span class="on" data-tip-dot></span><span data-tip-dot></span><span data-tip-dot></span>
+      </div>
+      <div class="tiny mt-2" style="color:#4a5f24;">Evidence coverage: <strong>{{ coverage }}%</strong></div>
+    </div>
+  </aside>
+
+  <section class="centre-panel" id="rating-centre" aria-live="polite">
+    {% include "staff/partials/rating_centre.html" %}
+  </section>
+</div>
+
+<div class="workspace-footer mt-3">
+  <div class="save-state">
+    <span class="saved-dot"></span>
+    {% if can_edit %}Draft autosaves when you press Save{% else %}Read-only{% endif %}
+    <span class="d-none d-md-inline">·</span>
+    <span class="d-none d-md-inline">{{ rated_count }} of 12 complete</span>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    {% if can_edit %}
+    <button class="btn btn-outline" type="submit" form="rating-form">{% include "partials/icon.html" with name="save" size=14 %} Save draft</button>
+    {% endif %}
+    <button class="btn btn-outline" type="button" data-bs-toggle="modal" data-bs-target="#allRatingsModal">{% include "partials/icon.html" with name="grid" size=14 %} View all ratings</button>
+    {% if can_edit %}
+      {% if rated_count == total_parameters %}
+      <form method="post" action="{% url 'apar_submit' apar.pk %}" data-confirm="Submit this APAR to the Reviewing Officer? Part A becomes read-only.">{% csrf_token %}
+        <button class="btn btn-primary" type="submit">Submit to Reviewing Officer {% include "partials/icon.html" with name="send" size=14 %}</button>
+      </form>
+      {% else %}
+      <button class="btn btn-primary" type="button" disabled title="Rate all 12 parameters to submit">Submit to Reviewing Officer</button>
+      {% endif %}
+    {% elif apar.status == "REVIEWING" and request.user.is_admin or apar.status == "REVIEWING" and request.user == apar.reviewing_officer %}
+    <a class="btn btn-primary" href="{% url 'review_apar' apar.pk %}">Open Part B review {% include "partials/icon.html" with name="arrow-right" size=14 %}</a>
+    {% elif apar.is_locked %}
+    <a class="btn btn-primary" href="{% url 'report_pdf' apar.pk %}">{% include "partials/icon.html" with name="download" size=14 %} Download PDF</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="allRatingsModal" tabindex="-1" aria-labelledby="allRatingsTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="allRatingsTitle">All ratings — {{ staff.user.full_name }}</h2>
+          <div class="tiny muted">Suggestions vs officer ratings. Overrides are audited.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-shell">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Parameter</th><th>Suggested</th><th>Given</th><th>Evidence</th><th>Comment</th></tr></thead>
+            <tbody>
+              {% for row in parameter_rows %}
+              <tr>
+                <td class="mono tiny">{{ row.parameter.order }}</td>
+                <td><span class="fw-semibold">{{ row.parameter.display_short }}</span>{% if row.overridden %}<span class="chip status-purple ms-2">Override</span>{% endif %}</td>
+                <td>{% if row.rating.suggested_band %}<span class="chip band-{{ row.rating.suggested_band|lower }}">{{ row.rating.suggested_display }}</span>{% else %}<span class="tiny muted">—</span>{% endif %}</td>
+                <td>{% if row.rated %}<span class="chip band-{{ row.rating.final_band|lower }}">{{ row.rating.final_display }}</span>{% else %}<span class="chip status-grey">Not rated</span>{% endif %}</td>
+                <td class="mono tiny">{% if row.rating.evidence_score is not None %}{{ row.rating.evidence_score }}/100{% else %}—{% endif %}</td>
+                <td class="tiny" style="max-width:260px;">{{ row.rating.comment|default:"—"|truncatechars:120 }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if apar.override_logs.exists %}
+        <div class="mt-4">
+          <h3 class="section-title" style="font-size:15px;">Override audit trail</h3>
+          <ul class="list-clean">
+            {% for log in apar.override_logs.all %}
+            <li>
+              <span><span class="fw-semibold">{{ log.parameter.display_short }}</span> · {{ log.get_old_band_display|default:"—" }} → {{ log.get_new_band_display }}<br><span class="tiny muted">{{ log.reason|truncatechars:160 }}</span></span>
+              <span class="tiny muted">{{ log.officer.full_name|default:"—" }} · {{ log.created_at|date:"j M Y, H:i" }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        {% if request.user.is_admin or request.user == apar.reporting_officer or request.user == apar.reviewing_officer %}
+        <a class="btn btn-outline btn-sm" href="{% url 'report_history' apar.pk %}">{% include "partials/icon.html" with name="clipboard" size=14 %} Full audit history</a>
+        {% endif %}
+        <button class="btn btn-navy btn-sm" type="button" data-bs-dismiss="modal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-use-suggestion]");
+    if (!trigger) return;
+    var form = document.querySelector("[data-rating-form]");
+    if (!form) return;
+    var value = trigger.getAttribute("data-use-suggestion");
+    var input = form.querySelector('input[name="final_band"][value="' + value + '"]');
+    if (input) {
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      var comment = form.querySelector("[data-comment]");
+      if (comment) comment.focus();
+    }
+  });
+</script>
+{% endblock %}

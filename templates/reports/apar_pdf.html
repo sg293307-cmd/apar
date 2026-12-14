@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>APAR {{ year.name }} — {{ staff.user.full_name }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 9mm 12mm 9mm 12mm;
+      @bottom-center {
+        content: "APAR/{{ year.name }}/{{ staff.employee_code }} · Page " counter(page) " of " counter(pages);
+        font-family: "Times New Roman", Times, serif;
+        font-size: 7pt;
+        color: #6b7280;
+      }
+    }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .doc-paper { box-shadow: none; padding: 0; width: auto; min-height: 0; border-radius: 0; background: #fff; }
+    .doc-signatures { page-break-inside: avoid; }
+    .doc-section { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <div class="doc-paper">
+    {% include "reports/_document.html" %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block crumb_label %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="chip status-purple">Admin only</span>
+      <span class="tiny muted">Changes are captured in the audit log</span>
+    </div>
+    <h1>Portal settings</h1>
+    <p class="lede">Academic years, scoring thresholds, parameter weights, role mappings and departments. Every change takes effect immediately and is recorded.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="/django-admin/">{% include "partials/icon.html" with name="shield" size=14 %} Admin console</a>
+  </div>
+</div>
+
+<div class="callout callout-blue mb-4">
+  {% include "partials/icon.html" with name="alert" size=16 %}
+  <span>Roles are assigned here by an administrator. They are <strong>never inferred from an email address or domain</strong> — SSO sign-in only proves institutional identity.</span>
+</div>
+
+<div class="settings-grid">
+  <div class="stack">
+    <section class="card-surface" id="thresholds">
+      <div class="card-head">
+        <div><h2>Scoring bands</h2><p class="sub">Evidence score (0–100) → APAR word</p></div>
+        <span class="chip status-grey">v{{ settings_obj.version }}</span>
+      </div>
+      <form method="post" action="{% url 'settings_thresholds' %}">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "partials/field.html" with field=threshold_form.outstanding_min %}
+          {% include "partials/field.html" with field=threshold_form.very_good_min %}
+          {% include "partials/field.html" with field=threshold_form.good_min %}
+          {% include "partials/field.html" with field=threshold_form.average_min %}
+          {% include "partials/field.html" with field=threshold_form.target_resolution_hours %}
+          {% include "partials/field.html" with field=threshold_form.suggestion_enabled %}
+        </div>
+        <div class="band-legend mt-3">
+          <span class="chip band-outstanding">≥ {{ settings_obj.outstanding_min }} Outstanding</span>
+          <span class="chip band-very_good">{{ settings_obj.very_good_min }}–{{ settings_obj.outstanding_min|add:"-1" }} Very Good</span>
+          <span class="chip band-good">{{ settings_obj.good_min }}–{{ settings_obj.very_good_min|add:"-1" }} Good</span>
+          <span class="chip band-average">{{ settings_obj.average_min }}–{{ settings_obj.good_min|add:"-1" }} Average</span>
+          <span class="chip band-poor">&lt; {{ settings_obj.average_min }} Poor</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-3 flex-wrap">
+          <span class="tiny muted">{% if settings_obj.updated_at %}Last changed {{ settings_obj.updated_at|date:"j M Y, H:i" }}{% endif %}</span>
+          <button class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="save" size=14 %} Save bands</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card-surface" id="weights">
+      <div class="card-head">
+        <div><h2>Parameter weights</h2><p class="sub">Weighted overall = Σ(rating score × weight) / Σ(weight)</p></div>
+        <span class="chip status-grey">{{ parameters|length }} parameters</span>
+      </div>
+      <form method="post" action="{% url 'settings_weights' %}">
+        {% csrf_token %}
+        <div class="table-shell">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Parameter</th><th>Category</th><th style="width:130px;">Weight</th><th>Evidence sources</th></tr></thead>
+            <tbody>
+              {% for parameter in parameters %}
+              <tr>
+                <td class="mono tiny">{{ parameter.order }}</td>
+                <td><span class="fw-semibold">{{ parameter.name }}</span><span class="tiny muted d-block">{{ parameter.code }}</span></td>
+                <td><span class="chip status-grey">{{ parameter.get_category_display }}</span></td>
+                <td><input class="form-control form-control-sm" type="number" step="0.25" min="0.25" max="5" name="weight_{{ parameter.pk }}" value="{{ parameter.weight }}" aria-label="Weight for {{ parameter.name }}"></td>
+                <td class="tiny muted">{{ parameter.evidence_sources|join:", "|default:"Manual only" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-end mt-3"><button class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="save" size=14 %} Save weights</button></div>
+      </form>
+    </section>
+
+    <section class="card-surface" id="roles">
+      <div class="card-head">
+        <div><h2>Roles</h2><p class="sub">Only @nitp.ac.in emails can hold a role</p></div>
+        <span class="chip status-grey">{{ assignments|length }} active mappings</span>
+      </div>
+      <form method="post" action="{% url 'settings_role_add' %}" class="role-form">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "partials/field.html" with field=role_form.email %}
+          {% include "partials/field.html" with field=role_form.role %}
+          {% include "partials/field.html" with field=role_form.department %}
+          {% include "partials/field.html" with field=role_form.notes %}
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Grant role</button>
+      </form>
+      <hr class="divider">
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Person</th><th>Role</th><th>Department</th><th>Added</th><th class="text-end">Status</th></tr></thead>
+          <tbody>
+            {% for assignment in assignments %}
+            <tr>
+              <td><span class="fw-semibold d-block">{{ assignment.user.full_name }}</span><span class="tiny muted">{{ assignment.user.email }}</span></td>
+              <td><span class="chip {% if assignment.role == 'ADMIN' %}status-purple{% elif assignment.role == 'REVIEWING' %}status-blue{% elif assignment.role == 'REPORTING' %}status-amber{% else %}status-green{% endif %}">{{ assignment.get_role_display }}</span></td>
+              <td>{{ assignment.department.code|default:"Institute-wide" }}</td>
+              <td class="tiny muted">{{ assignment.created_at|date:"j M Y" }}</td>
+              <td class="text-end">
+                <form method="post" action="{% url 'settings_role_toggle' assignment.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% if assignment.is_active %}Disable{% else %}Enable{% endif %}</button></form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><p>No role mappings yet.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-surface" id="departments">
+      <div class="card-head">
+        <div><h2>Departments</h2><p class="sub">Two-letter tiles on the left rail</p></div>
+      </div>
+      <form method="post" action="{% url 'settings_department_add' %}" class="mb-3">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "partials/field.html" with field=department_form.code %}
+          {% include "partials/field.html" with field=department_form.name %}
+          {% include "partials/field.html" with field=department_form.short_name %}
+          {% include "partials/field.html" with field=department_form.order %}
+        </div>
+        <button class="btn btn-outline mt-3" type="submit">{% include "partials/icon.html" with name="plus" size=14 %} Add department</button>
+      </form>
+      <div class="dept-chip-row">
+        {% for department in departments %}
+        <span class="dept-chip"><span class="rail-tile" style="cursor:default;">{{ department.initials }}</span><span><strong class="d-block">{{ department.code }}</strong><span class="tiny muted">{{ department.name }}</span></span></span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card-surface" id="years">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Academic year</h2><p class="tiny muted mb-0">Active cycle: {{ active_year.name|default:"None" }}</p></div></div>
+      <form method="post" action="{% url 'settings_year' %}">
+        {% csrf_token %}
+        <div class="d-flex flex-column gap-3">
+          {% include "partials/field.html" with field=year_form.name %}
+          <div class="form-grid">
+            {% include "partials/field.html" with field=year_form.start_date %}
+            {% include "partials/field.html" with field=year_form.end_date %}
+          </div>
+          {% include "partials/field.html" with field=year_form.review_deadline %}
+          {% include "partials/field.html" with field=year_form.is_active %}
+        </div>
+        <button class="btn btn-primary w-100 mt-3" type="submit">{% include "partials/icon.html" with name="calendar" size=14 %} Save year</button>
+      </form>
+      <hr class="divider">
+      <ul class="list-clean">
+        {% for year in years %}
+        <li>
+          <span><span class="fw-semibold d-block">{{ year.name }}</span><span class="tiny muted">{{ year.start_date|date:"j M Y" }} – {{ year.end_date|date:"j M Y" }}</span></span>
+          {% if year.is_active %}<span class="chip status-green">Active</span>
+          {% else %}<form method="post" action="{% url 'settings_year_activate' year.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Activate</button></form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card-surface">
+      <div class="card-head"><div><h2 class="section-title mb-0" style="font-size:16px;">Audit log</h2><p class="tiny muted mb-0">Latest administrative events</p></div></div>
+      <ul class="list-clean">
+        {% for event in recent_audit %}
+        <li><span><span class="fw-semibold d-block tiny">{{ event.action }}</span><span class="tiny muted">{{ event.actor.full_name|default:"System" }} · {{ event.created_at|date:"j M, H:i" }}</span></span></li>
+        {% empty %}<li><span class="tiny muted">No events recorded yet.</span></li>{% endfor %}
+      </ul>
+    </section>
+
+    <div class="callout callout-purple">
+      {% include "partials/icon.html" with name="shield" size=16 %}
+      <span>Backups run nightly (encrypted <code>pg_dump</code>). See the README for restore drills and the quarterly handover checklist.</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}
